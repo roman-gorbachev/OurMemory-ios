@@ -11,15 +11,19 @@ struct BurialSection: View {
         return VStack(alignment: .leading, spacing: 0) {
             SectionTitle(text: "burial_place")
             VStack(alignment: .leading, spacing: Spacing.l) {
-                MapPreview(latitude: burial.latitude, longitude: burial.longitude, zoom: Self.zoom)
-                    .frame(height: Self.mapHeight)
-                    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous))
-                PlotNumberText(burial: burial)
-                Button(action: onShowOnMap) {
-                    Label("show_on_map", systemImage: "map")
-                        .frame(maxWidth: .infinity)
+                if burial.hasCoordinates {
+                    MapPreview(latitude: burial.latitude, longitude: burial.longitude, zoom: Self.zoom)
+                        .frame(height: Self.mapHeight)
+                        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous))
                 }
-                .buttonStyle(.bordered)
+                PlotNumberText(burial: burial)
+                if burial.hasCoordinates {
+                    Button(action: onShowOnMap) {
+                        Label("show_on_map", systemImage: "map")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                }
                 .controlSize(.large)
             }
             .cardBackground()

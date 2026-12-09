@@ -27,4 +27,14 @@ final class RewardsParserTests: XCTestCase {
         XCTAssertEqual(RewardsParser.rewardsString(from: counts), "1,9,9,11")
         XCTAssertEqual(RewardsParser.rewardsString(from: [:]), "")
     }
+
+    func testNewRewardsPreserveDegreesAndRepeatedAwardsOnSave() {
+        let stored = "8,17,20,33,34,37,37,38,38,39,39,52"
+        let counts = RewardsParser.counts(from: stored)
+
+        XCTAssertEqual(counts[.patrioticWarFirst], 1)
+        XCTAssertEqual(counts[.patrioticWarSecond], 1)
+        XCTAssertEqual(counts[.saintAnna], 2)
+        XCTAssertEqual(RewardsParser.rewardsString(from: counts), stored)
+    }
 }

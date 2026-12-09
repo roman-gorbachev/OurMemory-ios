@@ -13,6 +13,9 @@ final class DetailsViewModel {
     private(set) var isFavorite = false
     private(set) var shouldAskNotifications = false
 
+    @ObservationIgnored private let editorial: VeteranEditorialDataSource
+    @ObservationIgnored private let contentLanguage: () -> String?
+    @ObservationIgnored private var canonicalId: String?
     @ObservationIgnored private let veteranId: String
     @ObservationIgnored private let veteransRepository: VeteransRepository
     @ObservationIgnored private let burialsRepository: BurialsRepository
@@ -24,6 +27,8 @@ final class DetailsViewModel {
 
     init(
         veteranId: String,
+        editorial: VeteranEditorialDataSource,
+        contentLanguage: @escaping () -> String?,
         veteransRepository: VeteransRepository,
         burialsRepository: BurialsRepository,
         audioRepository: AudioRepository,
@@ -32,6 +37,8 @@ final class DetailsViewModel {
         favoritesRepository: FavoritesRepository
     ) {
         self.veteranId = veteranId
+        self.editorial = editorial
+        self.contentLanguage = contentLanguage
         self.veteransRepository = veteransRepository
         self.burialsRepository = burialsRepository
         self.audioRepository = audioRepository
@@ -55,22 +62,45 @@ final class DetailsViewModel {
         do {
             async let veterans = veteransRepository.allVeterans()
             let burials = (try? await burialsRepository.allBurials()) ?? []
-            guard let veteran = try await veterans.first(where: { return $0.id == veteranId }) else {
+            let id = Int(veteranId) == nil ? (try? await editorial.aliases()[veteranId]) ?? veteranId : veteranId
+            var all = try await veterans
+            if id != veteranId, !all.contains(where: { return $0.id == id }) {
+                veteransRepository.invalidate()
+                all = try await veteransRepository.allVeterans()
+            }
+            guard let veteran = all.first(where: { return $0.id == id }) else {
                 detailsUiState = .error
                 return
             }
+            canonicalId = id
+            observeVeteranState(id: id)
             let links = veteran.veteransInfo.filter { return $0.contains(VeteranInfoFormat.linkMarker) }
             let paragraphs = veteran.veteransInfo.filter { return !$0.contains(VeteranInfoFormat.linkMarker) }
+            let language = contentLanguage() ?? "ru"
+            let translation = veteran.translations[language]
+            let saved = (try? await editorial.links(id)) ?? [:]
+            let knownIds = Set(all.map { return $0.id })
+            let biography = [
+                ("allInfo", veteran.allInfo, translation?.allInfo.isBlank == false),
+                ("baseInfo", veteran.baseInfo, translation?.baseInfo.isBlank == false)
+            ] + paragraphs.map { return ("paragraph", $0, translation?.veteransInfo.isEmpty == false) }
+            var biographyLinks: [String: [BiographyLink]] = [:]
+            for (field, text, isTranslated) in biography where !text.isBlank {
+                biographyLinks[text.trimmed, default: []] += saved[isTranslated ? language : "ru", default: []].filter {
+                    return $0.field == field && $0.valid(in: text) && knownIds.contains($0.targetId)
+                }.compactMap { return $0.afterEdit(text.trimmed) }
+            }
             detailsUiState = .success(data: DetailsUiData(
                 veteranId: veteran.id,
                 name: veteran.name,
                 years: veteran.years,
                 portrait: veteran.portrait,
                 rewards: RewardsParser.parse(veteran.rewards),
-                paragraphs: uniqueParagraphs([veteran.allInfo] + paragraphs),
+                paragraphs: uniqueParagraphs(biography.map { return $0.1 }),
                 media: await resolveMedia(links),
                 audio: audio(for: veteran),
-                burial: veteran.burialId.isBlank ? nil : burials.first { return $0.id == veteran.burialId }?.toUiModel()
+                burial: veteran.burialId.isBlank ? nil : burials.first { return $0.id == veteran.burialId }?.toUiModel(),
+                biographyLinks: biographyLinks
             ))
         } catch {
             detailsUiState = .error
@@ -82,11 +112,11 @@ final class DetailsViewModel {
         case .audio(let audioAction):
             onAudioAction(audioAction)
         case .lightCandle:
-            Task { try? await candlesRepository.lightCandle(veteranId: veteranId) }
+            if let canonicalId { Task { try? await candlesRepository.lightCandle(veteranId: canonicalId) } }
         case .notificationsAsked:
             settingsRepository.markNotificationsAsked()
         case .toggleFavorite:
-            Task { try? await favoritesRepository.toggle(veteranId: veteranId) }
+            if let canonicalId { Task { try? await favoritesRepository.toggle(veteranId: canonicalId) } }
         }
     }
 
@@ -95,20 +125,23 @@ final class DetailsViewModel {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.playbackState = $0 }
             .store(in: &cancellables)
-        candlesRepository.candleStatePublisher(veteranId: veteranId)
+        settingsRepository.notificationsAskedPublisher()
+            .map { return !$0 }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.shouldAskNotifications = $0 }
+            .store(in: &cancellables)
+    }
+
+    private func observeVeteranState(id: String) {
+        candlesRepository.candleStatePublisher(veteranId: id)
             .replaceError(with: CandleState())
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.candleState = $0 }
             .store(in: &cancellables)
         favoritesRepository.favoritesPublisher()
-            .map { [veteranId] in return $0.contains(veteranId) }
+            .map { return $0.contains(id) }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.isFavorite = $0 }
-            .store(in: &cancellables)
-        settingsRepository.notificationsAskedPublisher()
-            .map { return !$0 }
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] in self?.shouldAskNotifications = $0 }
             .store(in: &cancellables)
     }
 

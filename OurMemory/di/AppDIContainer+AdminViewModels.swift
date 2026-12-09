@@ -38,12 +38,13 @@ extension AppDIContainer {
     }
 
     func buildAdminVeteransViewModel() -> AdminVeteransViewModel {
-        return AdminVeteransViewModel(veteransRepository: veteransRepository)
+        return AdminVeteransViewModel(veteransRepository: veteransRepository, editorial: editorialDataSource)
     }
 
     func buildVeteranEditorViewModel(veteranId: String) -> VeteranEditorViewModel {
         return VeteranEditorViewModel(
             veteranId: veteranId,
+            editorial: editorialDataSource,
             veteransRepository: veteransRepository,
             burialsRepository: burialsRepository,
             contentEditorRepository: contentEditorRepository,

@@ -15,6 +15,10 @@ final class FakeContentDataSource: ContentDataSource {
         writes.append("deleteVeteran \(veteranId)")
     }
 
+    func newVeteranId() async throws -> String {
+        return "-Veteran"
+    }
+
     func newBurialId() -> String {
         return Self.newBurialId
     }

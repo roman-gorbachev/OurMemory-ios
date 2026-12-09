@@ -15,9 +15,7 @@ struct RewardsRow: View {
                         Button {
                             selected = item
                         } label: {
-                            Image(item.reward.imageName)
-                                .resizable()
-                                .scaledToFit()
+                            RewardImage(reward: item.reward)
                                 .frame(width: Self.iconSize, height: Self.iconSize)
                                 .overlay(alignment: .bottomTrailing) {
                                     if item.count > 1 {

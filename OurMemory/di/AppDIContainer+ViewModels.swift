@@ -16,6 +16,8 @@ extension AppDIContainer {
     func buildDetailsViewModel(veteranId: String) -> DetailsViewModel {
         return DetailsViewModel(
             veteranId: veteranId,
+            editorial: editorialDataSource,
+            contentLanguage: contentLanguage,
             veteransRepository: veteransRepository,
             burialsRepository: burialsRepository,
             audioRepository: makeAudioRepository(),

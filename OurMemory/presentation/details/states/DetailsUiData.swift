@@ -10,4 +10,5 @@ struct DetailsUiData: Hashable {
     let media: [MediaUi]
     let audio: AudioItem?
     let burial: BurialUi?
+    var biographyLinks: [String: [BiographyLink]] = [:]
 }

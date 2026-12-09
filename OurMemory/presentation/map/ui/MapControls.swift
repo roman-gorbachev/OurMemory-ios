@@ -3,17 +3,15 @@ import SwiftUI
 struct MapControls: View {
     private static let size: CGFloat = 44
 
-    let checkedWar: Bool
-    let checkedArt: Bool
+    let categories: Set<VeteranCategory>
     let isSatellite: Bool
-    let onWarChange: (Bool) -> Void
-    let onArtChange: (Bool) -> Void
+    let onCategoryToggle: (VeteranCategory) -> Void
     let onMapTypeTap: () -> Void
     let onMyLocationTap: () -> Void
 
     var body: some View {
         return VStack(spacing: 0) {
-            CategoryFilterMenu(checkedWar: checkedWar, checkedArt: checkedArt, onWarChange: onWarChange, onArtChange: onArtChange)
+            CategoryFilterMenu(categories: categories, onCategoryToggle: onCategoryToggle)
                 .frame(width: Self.size, height: Self.size)
             Divider()
             Button(action: onMapTypeTap) {
@@ -38,11 +36,9 @@ struct MapControls: View {
 
 #Preview {
     MapControls(
-        checkedWar: true,
-        checkedArt: true,
+        categories: VeteranCategory.all,
         isSatellite: false,
-        onWarChange: { _ in },
-        onArtChange: { _ in },
+        onCategoryToggle: { _ in },
         onMapTypeTap: {},
         onMyLocationTap: {}
     )

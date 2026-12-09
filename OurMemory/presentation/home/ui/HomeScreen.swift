@@ -33,7 +33,7 @@ struct HomeScreen: View {
         )
         .overlay {
             if data.veterans.isEmpty {
-                if data.checkedWar || data.checkedArt {
+                if !data.categories.isEmpty {
                     ContentUnavailableView.search(text: data.search)
                 } else {
                     ContentUnavailableView("chooseCategory", systemImage: "line.3.horizontal.decrease.circle")
@@ -43,10 +43,8 @@ struct HomeScreen: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 CategoryFilterMenu(
-                    checkedWar: data.checkedWar,
-                    checkedArt: data.checkedArt,
-                    onWarChange: { onAction(.warToggled($0)) },
-                    onArtChange: { onAction(.artToggled($0)) }
+                    categories: data.categories,
+                    onCategoryToggle: { onAction(.categoryToggled($0)) }
                 )
             }
         }

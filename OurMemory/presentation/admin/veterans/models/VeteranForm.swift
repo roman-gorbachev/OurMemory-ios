@@ -2,9 +2,11 @@ import Foundation
 
 struct VeteranForm: Hashable {
     var id = ""
+    var editorial = VeteranEditorial()
     var name = ""
     var years = ""
-    var category = VeteranCategory.war
+    var category = VeteranCategory.war.rawValue
+    var secondaryCategory: String?
     var baseInfo = ""
     var allInfo = ""
     var rewards: [Reward: Int] = [:]
@@ -69,7 +71,8 @@ struct VeteranForm: Hashable {
         id = veteran.id
         name = veteran.name
         years = veteran.years
-        category = VeteranCategory(value: veteran.category)
+        category = veteran.category
+        secondaryCategory = veteran.secondaryCategory
         baseInfo = veteran.baseInfo
         allInfo = veteran.allInfo
         rewards = RewardsParser.counts(from: veteran.rewards)
@@ -90,18 +93,15 @@ struct VeteranForm: Hashable {
             baseInfo: baseInfo.trimmed,
             allInfo: allInfo.trimmed,
             years: years.trimmed,
-            category: category.rawValue,
+            category: category,
             rewards: RewardsParser.rewardsString(from: rewards),
             veteransInfo: InfoEntries.veteransInfo(from: entries),
             burialId: burialId,
             audioUrl: audioUrl,
             birthDate: birthDate,
             deathDate: deathDate,
-            translations: AppLanguage.stored(translations.filter { return !$0.value.isEmpty }).mapValues { return $0.toTranslation() }
+            translations: AppLanguage.stored(translations.filter { return !$0.value.isEmpty }).mapValues { return $0.toTranslation() },
+            secondaryCategory: secondaryCategory == category ? nil : secondaryCategory
         )
-    }
-
-    static func nextId(after veterans: [Veteran]) -> String {
-        return String((veterans.compactMap { return Int($0.id) }.max() ?? 0) + 1)
     }
 }

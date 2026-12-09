@@ -11,8 +11,9 @@ struct VeteranNavigationDestinations: ViewModifier {
                 DetailsRoute(
                     viewModel: container.buildDetailsViewModel(veteranId: veteranId),
                     onShowOnMap: { router.push(MapDestination.burialMap(burialId: $0)) },
-                    onAddToHistory: { router.push(VeteranDestination.submission(veteranId: veteranId)) },
-                    onReportError: { router.push(VeteranDestination.feedback(veteranId: veteranId)) }
+                    onAddToHistory: { router.push(VeteranDestination.submission(veteranId: $0)) },
+                    onReportError: { router.push(VeteranDestination.feedback(veteranId: $0)) },
+                    onVeteranOpen: { router.push(VeteranDestination.details(veteranId: $0)) }
                 )
             case .submission(let veteranId):
                 SubmissionRoute(viewModel: container.buildSubmissionViewModel(veteranId: veteranId), onClose: router.pop)

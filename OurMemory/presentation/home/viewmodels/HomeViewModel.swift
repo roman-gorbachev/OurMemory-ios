@@ -9,8 +9,7 @@ final class HomeViewModel {
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private var veterans: [Veteran] = []
     @ObservationIgnored private var search = ""
-    @ObservationIgnored private var checkedWar = true
-    @ObservationIgnored private var checkedArt = true
+    @ObservationIgnored private var categories = VeteranCategory.all
 
     init(repository: VeteransRepository, calendar: Calendar, now: @escaping () -> Date) {
         self.repository = repository
@@ -31,10 +30,10 @@ final class HomeViewModel {
         switch action {
         case .searchChanged(let text):
             search = text
-        case .warToggled(let value):
-            checkedWar = value
-        case .artToggled(let value):
-            checkedArt = value
+        case .categoryToggled(let category):
+            if categories.remove(category) == nil {
+                categories.insert(category)
+            }
         }
         rebuild()
     }
@@ -52,8 +51,7 @@ final class HomeViewModel {
                 )
             },
             search: search,
-            checkedWar: checkedWar,
-            checkedArt: checkedArt,
+            categories: categories,
             anniversaries: search.isBlank ? anniversaries() : []
         ))
     }
@@ -62,15 +60,12 @@ final class HomeViewModel {
         let matchesName: (Veteran) -> Bool = { [search] veteran in
             return search.isEmpty || veteran.allNames.contains { return $0.localizedCaseInsensitiveContains(search) }
         }
-        switch (checkedWar, checkedArt) {
-        case (true, true):
-            return search.isBlank ? veterans : veterans.filter(matchesName)
-        case (true, false):
-            return veterans.filter { return $0.category == VeteranCategory.war.rawValue && matchesName($0) }
-        case (false, true):
-            return veterans.filter { return $0.category == VeteranCategory.art.rawValue && matchesName($0) }
-        case (false, false):
-            return []
+        return veterans.filter { veteran in
+            return VeteranCategory.matches(
+                veteran.category,
+                selected: categories,
+                secondaryCategory: veteran.secondaryCategory
+            ) && matchesName(veteran)
         }
     }
 

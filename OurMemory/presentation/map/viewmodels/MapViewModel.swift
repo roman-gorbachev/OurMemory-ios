@@ -26,8 +26,7 @@ final class MapViewModel {
     @ObservationIgnored private var resolvedPhotos: [String: String] = [:]
     @ObservationIgnored private var selectedBurialId: String?
     @ObservationIgnored private var selectedDetails: BurialDetailsUi?
-    @ObservationIgnored private var checkedWar = true
-    @ObservationIgnored private var checkedArt = true
+    @ObservationIgnored private var categories = VeteranCategory.all
     @ObservationIgnored private var isLoaded = false
 
     init(
@@ -78,11 +77,10 @@ final class MapViewModel {
             selectedBurialId = nil
             selectedDetails = nil
             rebuild()
-        case .warToggled(let value):
-            checkedWar = value
-            rebuild()
-        case .artToggled(let value):
-            checkedArt = value
+        case .categoryToggled(let category):
+            if categories.remove(category) == nil {
+                categories.insert(category)
+            }
             rebuild()
         }
     }
@@ -134,24 +132,22 @@ final class MapViewModel {
         guard isLoaded else {
             return
         }
-        var categories = Set<String>()
-        if checkedWar {
-            categories.insert(VeteranCategory.war.rawValue)
-        }
-        if checkedArt {
-            categories.insert(VeteranCategory.art.rawValue)
-        }
         let markers = burials
             .filter { burial in
                 let veterans = veteransByBurial[burial.id] ?? []
-                return veterans.isEmpty || veterans.contains { return categories.contains($0.category) }
+                return veterans.isEmpty || veterans.contains { veteran in
+                    return VeteranCategory.matches(
+                        veteran.category,
+                        selected: categories,
+                        secondaryCategory: veteran.secondaryCategory
+                    )
+                }
             }
             .map { return MapMarker(id: $0.id, latitude: $0.latitude, longitude: $0.longitude) }
         mapUiState = .success(data: MapUiData(
             markers: markers,
             selectedBurial: selectedDetails,
-            checkedWar: checkedWar,
-            checkedArt: checkedArt,
+            categories: categories,
             tours: tours.map { tour in
                 var summary = tour
                 summary.visitedCount = (progress[tour.id] ?? []).filter { return $0 < tour.stopsCount }.count

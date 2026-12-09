@@ -5,4 +5,5 @@ struct AdminVeteranItemUi: Hashable, Identifiable {
     let name: String
     let years: String
     let portrait: String
+    let color: String?
 }

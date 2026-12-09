@@ -8,6 +8,7 @@ nonisolated struct Veteran: Codable, Hashable, Identifiable, Sendable {
     var allInfo = ""
     var years = ""
     var category = ""
+    var secondaryCategory: String?
     var rewards = ""
     var veteransInfo: [String] = []
     var burialId = ""
@@ -30,7 +31,8 @@ nonisolated struct Veteran: Codable, Hashable, Identifiable, Sendable {
         audioUrl: String = "",
         birthDate: String = "",
         deathDate: String = "",
-        translations: [String: VeteranTranslation] = [:]
+        translations: [String: VeteranTranslation] = [:],
+        secondaryCategory: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -39,6 +41,7 @@ nonisolated struct Veteran: Codable, Hashable, Identifiable, Sendable {
         self.allInfo = allInfo
         self.years = years
         self.category = category
+        self.secondaryCategory = secondaryCategory
         self.rewards = rewards
         self.veteransInfo = veteransInfo
         self.burialId = burialId
@@ -57,6 +60,8 @@ nonisolated struct Veteran: Codable, Hashable, Identifiable, Sendable {
         allInfo = container.lenientString(forKey: .allInfo)
         years = container.lenientString(forKey: .years)
         category = container.lenientString(forKey: .category)
+        let secondary = container.lenientString(forKey: .secondaryCategory)
+        secondaryCategory = secondary.isBlank ? nil : secondary
         rewards = container.lenientString(forKey: .rewards)
         veteransInfo = container.lenientStrings(forKey: .veteransInfo)
         burialId = container.lenientString(forKey: .burialId)

@@ -14,6 +14,7 @@ struct DetailsScreen: View {
     let onShowOnMap: (String) -> Void
     let onAddToHistory: () -> Void
     let onReportError: () -> Void
+    var onVeteranOpen: ((String) -> Void)?
     @State private var heroBottom: CGFloat = .greatestFiniteMagnitude
 
     var body: some View {
@@ -37,7 +38,7 @@ struct DetailsScreen: View {
                         AudioPlayerCard(playbackState: playbackState) { onAction(.audio($0)) }
                     }
                     if !data.paragraphs.isEmpty {
-                        ExpandableTextSection(title: "biography", paragraphs: data.paragraphs)
+                        ExpandableTextSection(title: "biography", paragraphs: data.paragraphs, links: data.biographyLinks, onVeteranOpen: onVeteranOpen)
                     }
                     if !data.media.isEmpty {
                         MediaGallery(title: "docs", media: data.media)

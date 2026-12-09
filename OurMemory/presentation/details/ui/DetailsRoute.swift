@@ -3,19 +3,22 @@ import SwiftUI
 struct DetailsRoute: View {
     @State private var viewModel: DetailsViewModel
     let onShowOnMap: (String) -> Void
-    let onAddToHistory: () -> Void
-    let onReportError: () -> Void
+    let onAddToHistory: (String) -> Void
+    let onReportError: (String) -> Void
+    let onVeteranOpen: (String) -> Void
 
     init(
         viewModel: DetailsViewModel,
         onShowOnMap: @escaping (String) -> Void,
-        onAddToHistory: @escaping () -> Void,
-        onReportError: @escaping () -> Void
+        onAddToHistory: @escaping (String) -> Void,
+        onReportError: @escaping (String) -> Void,
+        onVeteranOpen: @escaping (String) -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onShowOnMap = onShowOnMap
         self.onAddToHistory = onAddToHistory
         self.onReportError = onReportError
+        self.onVeteranOpen = onVeteranOpen
     }
 
     var body: some View {
@@ -53,8 +56,9 @@ struct DetailsRoute: View {
                 isFavorite: viewModel.isFavorite,
                 onAction: viewModel.onAction,
                 onShowOnMap: onShowOnMap,
-                onAddToHistory: onAddToHistory,
-                onReportError: onReportError
+                onAddToHistory: { onAddToHistory(data.veteranId) },
+                onReportError: { onReportError(data.veteranId) },
+                onVeteranOpen: onVeteranOpen
             )
         }
     }

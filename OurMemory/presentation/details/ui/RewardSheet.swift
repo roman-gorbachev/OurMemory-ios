@@ -7,15 +7,18 @@ struct RewardSheet: View {
 
     var body: some View {
         return VStack(spacing: Spacing.xl) {
-            Image(item.reward.imageName)
-                .resizable()
-                .scaledToFit()
+            RewardImage(reward: item.reward)
                 .frame(width: Self.imageSize, height: Self.imageSize)
             Text(item.reward.nameKey)
                 .appStyle(.title2, weight: .bold)
                 .multilineTextAlignment(.center)
             if item.count > 1 {
                 RewardTimes(count: item.count)
+            }
+            if let source = item.reward.imageSource {
+                Link(destination: source) {
+                    Text("wikimedia_commons")
+                }
             }
         }
         .padding(.horizontal, Spacing.xxl)

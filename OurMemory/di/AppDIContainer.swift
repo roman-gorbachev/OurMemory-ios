@@ -9,6 +9,7 @@ import UserNotifications
 final class AppDIContainer {
     @ObservationIgnored private lazy var auth = Auth.auth()
     @ObservationIgnored private lazy var storage = Storage.storage()
+    @ObservationIgnored lazy var editorialDataSource = VeteranEditorialDataSource(root: root)
     @ObservationIgnored private lazy var root = Database.database().reference(withPath: DatabaseNodes.root)
     @ObservationIgnored private lazy var preferences = PreferencesStore(defaults: .standard)
     @ObservationIgnored private lazy var calendar = Calendar.current
@@ -17,7 +18,7 @@ final class AppDIContainer {
     @ObservationIgnored private lazy var aiDataSource: AiDataSource = AiDataSourceImpl(
         ai: FirebaseAI.firebaseAI(backend: .agentPlatform(), useLimitedUseAppCheckTokens: true)
     )
-    @ObservationIgnored private lazy var contentLanguage: () -> String? = { [unowned self] in
+    @ObservationIgnored lazy var contentLanguage: () -> String? = { [unowned self] in
         return settingsRepository.currentLanguage().contentKey
     }
 
@@ -45,12 +46,14 @@ final class AppDIContainer {
         remoteDataSource: CandlesRemoteDataSourceImpl(root: root),
         localDataSource: CandlesLocalDataSourceImpl(preferences: preferences),
         calendar: calendar,
-        now: Date.init
+        now: Date.init,
+        editorial: editorialDataSource
     )
     @ObservationIgnored lazy var favoritesRepository: FavoritesRepository = FavoritesRepositoryImpl(
         localDataSource: favoritesLocalDataSource,
         remoteDataSource: favoritesRemoteDataSource,
-        accountDataSource: googleAccountDataSource
+        accountDataSource: googleAccountDataSource,
+        editorial: editorialDataSource
     )
     @ObservationIgnored lazy var visitorAccountRepository: VisitorAccountRepository = VisitorAccountRepositoryImpl(
         accountDataSource: googleAccountDataSource,

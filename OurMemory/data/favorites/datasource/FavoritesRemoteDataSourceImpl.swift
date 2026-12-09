@@ -29,7 +29,10 @@ final class FavoritesRemoteDataSourceImpl: FavoritesRemoteDataSource {
         guard !veteranIds.isEmpty else {
             return
         }
-        let values = Dictionary(uniqueKeysWithValues: veteranIds.map { return ($0, true) })
+        let aliases = veteranIds.allSatisfy { return Int($0) != nil }
+            ? [:] : try await VeteranEditorialDataSource(root: root).aliases()
+        let canonical = Set(veteranIds.map { return aliases[$0] ?? $0 })
+        let values = Dictionary(uniqueKeysWithValues: canonical.map { return ($0, true) })
         try await favorites(uid: uid).updateChildValues(values)
     }
 

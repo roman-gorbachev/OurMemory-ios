@@ -18,6 +18,15 @@ final class FavoritesLocalDataSourceImpl: FavoritesLocalDataSource {
         return preferences.read { return Set($0.stringArray(forKey: Self.favoritesKey) ?? []) }
     }
 
+    func remap(_ aliases: [String: String]) {
+        guard favorites().contains(where: { return aliases[$0] != nil }) else { return }
+        preferences.edit { defaults in
+            let values = defaults.stringArray(forKey: Self.favoritesKey) ?? []
+            let canonical = Set(values.map { return aliases[$0] ?? $0 })
+            defaults.set(canonical.sorted(), forKey: Self.favoritesKey)
+        }
+    }
+
     func set(veteranId: String, isFavorite: Bool) {
         preferences.edit { defaults in
             var favorites = Set(defaults.stringArray(forKey: Self.favoritesKey) ?? [])

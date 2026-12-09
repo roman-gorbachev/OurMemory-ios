@@ -2,20 +2,18 @@ import SwiftUI
 
 struct InfoEntryRow: View {
     private static let mediaHeight: CGFloat = 140
-    private static let paragraphLines = 3
 
     let entry: InfoEntry
+    let data: VeteranEditorUiData
+    let onLink: (BiographyLink) -> Void
     let onChange: (InfoEntry) -> Void
 
     var body: some View {
         switch entry.kind {
         case .paragraph(let text):
-            TextField(
-                "paragraph",
-                text: Binding(get: { return text }, set: { onChange(InfoEntry(id: entry.id, kind: .paragraph(text: $0))) }),
-                axis: .vertical
-            )
-            .lineLimit(Self.paragraphLines...)
+            BiographyEditorField(field: "paragraph", label: String(localized: "paragraph"), text: text, data: data,
+                                 onChange: { onChange(InfoEntry(id: entry.id, kind: .paragraph(text: $0))) },
+                                 onLink: onLink)
         case .media(let url, let caption):
             VStack(alignment: .leading, spacing: Spacing.m) {
                 RemoteImage(url: url)

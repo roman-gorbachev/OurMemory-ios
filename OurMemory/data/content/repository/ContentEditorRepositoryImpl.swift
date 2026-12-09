@@ -23,9 +23,18 @@ final class ContentEditorRepositoryImpl: ContentEditorRepository {
         veteransRepository.invalidate()
     }
 
+    func saveVeteran(_ veteran: Veteran, editorial: VeteranEditorial) async throws {
+        try await dataSource.saveVeteran(veteran, editorial: editorial)
+        veteransRepository.invalidate()
+    }
+
     func deleteVeteran(veteranId: String) async throws {
         try await dataSource.deleteVeteran(veteranId: veteranId)
         veteransRepository.invalidate()
+    }
+
+    func newVeteranId() async throws -> String {
+        return try await dataSource.newVeteranId()
     }
 
     func newBurialId() -> String {

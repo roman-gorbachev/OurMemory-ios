@@ -2,6 +2,7 @@ import Combine
 import Foundation
 
 final class FavoritesRepositoryImpl: FavoritesRepository {
+    private let editorial: VeteranEditorialDataSource?
     private let localDataSource: FavoritesLocalDataSource
     private let remoteDataSource: FavoritesRemoteDataSource
     private let accountDataSource: GoogleAccountDataSource
@@ -11,13 +12,18 @@ final class FavoritesRepositoryImpl: FavoritesRepository {
     init(
         localDataSource: FavoritesLocalDataSource,
         remoteDataSource: FavoritesRemoteDataSource,
-        accountDataSource: GoogleAccountDataSource
+        accountDataSource: GoogleAccountDataSource,
+        editorial: VeteranEditorialDataSource? = nil
     ) {
+        self.editorial = editorial
         self.localDataSource = localDataSource
         self.remoteDataSource = remoteDataSource
         self.accountDataSource = accountDataSource
         cancellable = observeFavorites().sink { [weak self] favorites in
             self?.favoritesSubject.send(favorites)
+            if favorites.contains(where: { return Int($0) == nil }) {
+                Task { await self?.migrateLocal() }
+            }
         }
     }
 
@@ -26,11 +32,18 @@ final class FavoritesRepositoryImpl: FavoritesRepository {
     }
 
     func toggle(veteranId: String) async throws {
+        await migrateLocal()
         let isFavorite = !favoritesSubject.value.contains(veteranId)
         localDataSource.set(veteranId: veteranId, isFavorite: isFavorite)
         if let uid = accountDataSource.currentAccount()?.uid {
             try await remoteDataSource.set(uid: uid, veteranId: veteranId, isFavorite: isFavorite)
         }
+    }
+
+    private func migrateLocal() async {
+        guard localDataSource.favorites().contains(where: { return Int($0) == nil }),
+              let aliases = try? await editorial?.aliases() else { return }
+        localDataSource.remap(aliases)
     }
 
     private func observeFavorites() -> AnyPublisher<Set<String>, Never> {

@@ -2,8 +2,6 @@ import SwiftUI
 
 struct VeteranEditorForm: View {
     private static let portraitSize: CGFloat = 72
-    private static let shortTextLines = 2
-    private static let longTextLines = 4
     private static let rewardIconSize: CGFloat = 28
     private static let inactiveOpacity = 0.35
 
@@ -14,6 +12,12 @@ struct VeteranEditorForm: View {
         let form = data.form
         let text = form.text
         return Form {
+            Section("veteran_admin_comment") {
+                TextField("veteran_admin_comment", text: Binding(
+                    get: { return form.editorial.comment },
+                    set: { onAction(.commentChanged($0)) }
+                ), axis: .vertical)
+            }
             ContentLanguageSection(language: form.language) { onAction(.languageChanged($0)) }
             Section {
                 HStack(spacing: Spacing.xl) {
@@ -31,28 +35,35 @@ struct VeteranEditorForm: View {
                 )
                 .foregroundStyle(form.isNameValid ? Palette.onSurface : Palette.error)
                 TextField("years_of_life", text: Binding(get: { return form.years }, set: { onAction(.yearsChanged($0)) }))
-                Picker("veteran", selection: Binding(get: { return form.category }, set: { onAction(.categoryChanged($0)) })) {
-                    ForEach(VeteranCategory.allCases, id: \.self) { Text($0.titleKey).tag($0) }
+                Picker(
+                    "rank",
+                    selection: Binding(
+                        get: { return form.category },
+                        set: { value in
+                            if let category = VeteranCategory(rawValue: value) {
+                                onAction(.categoryChanged(category))
+                            }
+                        }
+                    )
+                ) {
+                    if VeteranCategory(rawValue: form.category) == nil {
+                        Text(verbatim: form.category).tag(form.category)
+                    }
+                    ForEach(VeteranCategory.allCases, id: \.self) { Text($0.titleKey).tag($0.rawValue) }
                 }
                 .pickerStyle(.segmented)
             }
             Section("short_info") {
-                TextField(
-                    "short_info",
-                    text: Binding(get: { return text.baseInfo }, set: { onAction(.baseInfoChanged($0)) }),
-                    prompt: OriginalTextPrompt.prompt(form.baseInfo, language: form.language),
-                    axis: .vertical
-                )
-                    .lineLimit(Self.shortTextLines...)
+                BiographyEditorField(field: "baseInfo", label: String(localized: "short_info"), text: text.baseInfo,
+                                     data: data, onChange: { onAction(.baseInfoChanged($0)) },
+                                     onLink: { onAction(.linkChanged($0)) })
+                    .id(form.language)
             }
             Section("main_text") {
-                TextField(
-                    "main_text",
-                    text: Binding(get: { return text.allInfo }, set: { onAction(.allInfoChanged($0)) }),
-                    prompt: OriginalTextPrompt.prompt(form.allInfo, language: form.language),
-                    axis: .vertical
-                )
-                    .lineLimit(Self.longTextLines...)
+                BiographyEditorField(field: "allInfo", label: String(localized: "main_text"), text: text.allInfo,
+                                     data: data, onChange: { onAction(.allInfoChanged($0)) },
+                                     onLink: { onAction(.linkChanged($0)) })
+                    .id(form.language)
             }
             Section {
                 IsoDateRow(title: "date_of_birth", date: form.birthDate) { onAction(.birthDateChanged($0)) }
@@ -78,7 +89,7 @@ struct VeteranEditorForm: View {
             }
             Section {
                 ForEach(text.entries) { entry in
-                    InfoEntryRow(entry: entry) { onAction(.entryChanged($0)) }
+                    InfoEntryRow(entry: entry, data: data, onLink: { onAction(.linkChanged($0)) }) { onAction(.entryChanged($0)) }
                 }
                 .onMove { offsets, destination in
                     guard let source = offsets.first else {
@@ -120,9 +131,7 @@ struct VeteranEditorForm: View {
             in: 0...Int.max
         ) {
             HStack(spacing: Spacing.m) {
-                Image(reward.imageName)
-                    .resizable()
-                    .scaledToFit()
+                RewardImage(reward: reward)
                     .frame(width: Self.rewardIconSize, height: Self.rewardIconSize)
                     .opacity(count > 0 ? 1 : Self.inactiveOpacity)
                 VStack(alignment: .leading) {

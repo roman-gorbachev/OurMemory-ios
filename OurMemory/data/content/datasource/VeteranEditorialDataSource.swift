@@ -1,0 +1,78 @@
+import FirebaseDatabase
+import Foundation
+
+final class VeteranEditorialDataSource {
+    private static let notes = "VeteranAdminNotes"
+    private static let biographyLinks = "VeteranBiographyLinks"
+    private static let maxId: Int64 = 9_007_199_254_740_991
+    private let root: DatabaseReference
+
+    init(root: DatabaseReference) {
+        self.root = root
+    }
+
+    static func notePath(_ id: String) -> String {
+        return "\(notes)/\(VeteranKeys.forId(id))"
+    }
+
+    static func linksPath(_ id: String) -> String {
+        return "\(biographyLinks)/\(VeteranKeys.forId(id))"
+    }
+
+    func aliases() async throws -> [String: String] {
+        return try await root.child("VeteranIdAliases").getData().value as? [String: String] ?? [:]
+    }
+
+    func links(_ id: String) async throws -> [String: [BiographyLink]] {
+        let snapshot = try await root.child(Self.linksPath(id)).getData()
+        var links: [String: [BiographyLink]] = [:]
+        for language in snapshot.childSnapshots {
+            links[language.key] = language.childrenAs(BiographyLink.self)
+        }
+        return links
+    }
+
+    func load(_ id: String) async throws -> VeteranEditorial {
+        async let snapshot = root.child(Self.notePath(id)).child("comment").getData()
+        async let savedLinks = links(id)
+        let (note, entries) = try await (snapshot, savedLinks)
+        return VeteranEditorial(comment: note.value as? String ?? "", links: entries)
+    }
+
+    func colors() async throws -> [String: String] {
+        let snapshot = try await root.child(Self.notes).getData()
+        var result: [String: String] = [:]
+        for note in snapshot.childSnapshots {
+            result[String(note.key.dropFirst("veteran".count))] = note.childSnapshot(forPath: "color").value as? String
+        }
+        return result
+    }
+
+    func setColor(_ id: String, color: String?) async throws {
+        try await root.child(Self.notePath(id)).child("color").setValue(color)
+    }
+
+    func allocateId() async throws -> String {
+        let reference = root.child("VeteranIdSequence")
+        let maximum = Self.maxId
+        guard let seed = try await reference.getData().value as? NSNumber else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
+            reference.runTransactionBlock({ current in
+                let number = (current.value as? NSNumber ?? seed).int64Value
+                guard number >= 0, number < maximum else { return TransactionResult.abort() }
+                current.value = number + 1
+                return TransactionResult.success(withValue: current)
+            }, andCompletionBlock: { error, committed, snapshot in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else if committed, let id = snapshot?.value as? NSNumber {
+                    continuation.resume(returning: id.stringValue)
+                } else {
+                    continuation.resume(throwing: CocoaError(.fileWriteUnknown))
+                }
+            }, withLocalEvents: false)
+        }
+    }
+}

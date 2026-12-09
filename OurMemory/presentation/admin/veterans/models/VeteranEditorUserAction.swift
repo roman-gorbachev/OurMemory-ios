@@ -1,6 +1,8 @@
 import Foundation
 
 enum VeteranEditorUserAction {
+    case commentChanged(String)
+    case linkChanged(BiographyLink)
     case languageChanged(AppLanguage)
     case nameChanged(String)
     case yearsChanged(String)

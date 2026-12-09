@@ -6,6 +6,9 @@ final class VeteranEditorViewModel {
 
     private(set) var veteranEditorUiState = VeteranEditorUiState.loading
 
+    @ObservationIgnored private let editorial: VeteranEditorialDataSource
+    @ObservationIgnored private var veterans: [Veteran] = []
+    @ObservationIgnored private var idAllocation: (token: UUID, task: Task<String, Error>)?
     @ObservationIgnored private let veteranId: String
     @ObservationIgnored private let veteransRepository: VeteransRepository
     @ObservationIgnored private let burialsRepository: BurialsRepository
@@ -18,6 +21,7 @@ final class VeteranEditorViewModel {
 
     init(
         veteranId: String,
+        editorial: VeteranEditorialDataSource,
         veteransRepository: VeteransRepository,
         burialsRepository: BurialsRepository,
         contentEditorRepository: ContentEditorRepository,
@@ -25,6 +29,7 @@ final class VeteranEditorViewModel {
         currentUid: String
     ) {
         self.veteranId = veteranId
+        self.editorial = editorial
         self.veteransRepository = veteransRepository
         self.burialsRepository = burialsRepository
         self.contentEditorRepository = contentEditorRepository
@@ -41,27 +46,43 @@ final class VeteranEditorViewModel {
             return
         }
         do {
+            let loadedBurials = (try? await burialsRepository.allBurials()) ?? []
+            veterans = try await veteransRepository.originalVeterans()
             if isNew {
-                veteransRepository.invalidate()
-            }
-            let veterans = try await veteransRepository.originalVeterans()
-            burials = ((try? await burialsRepository.allBurials()) ?? []).map { return $0.toUiModel() }
-            if isNew {
-                form = VeteranForm(id: VeteranForm.nextId(after: veterans))
-            } else if let veteran = veterans.first(where: { return $0.id == veteranId }) {
-                form = VeteranForm(veteran: veteran)
+                guard form == nil else { return }
+                form = VeteranForm(id: "")
             } else {
-                veteranEditorUiState = .error
-                return
+                guard form == nil else { return }
+                let id = Int(veteranId) == nil ? try await editorial.aliases()[veteranId] ?? veteranId : veteranId
+                if id != veteranId, !veterans.contains(where: { return $0.id == id }) {
+                    veteransRepository.invalidate()
+                    veterans = try await veteransRepository.originalVeterans()
+                }
+                guard let veteran = veterans.first(where: { return $0.id == id }) else {
+                    veteranEditorUiState = .error
+                    return
+                }
+                let metadata = try await editorial.load(veteran.id)
+                form = VeteranForm(veteran: veteran)
+                form?.editorial = metadata
             }
+            burials = loadedBurials.map { return $0.toUiModel() }
             rebuild()
         } catch {
-            veteranEditorUiState = .error
+            if form == nil {
+                veteranEditorUiState = .error
+            }
         }
     }
 
     func onAction(_ action: VeteranEditorUserAction) {
         switch action {
+        case .commentChanged(let value):
+            update { $0.editorial.comment = value }
+        case .linkChanged(let link):
+            update { form in
+                form.editorial.changeLink(language: (form.language.contentKey ?? "ru"), link: link)
+            }
         case .languageChanged(let value):
             update { $0.language = value }
         case .nameChanged(let value):
@@ -69,11 +90,21 @@ final class VeteranEditorViewModel {
         case .yearsChanged(let value):
             update { $0.years = value }
         case .categoryChanged(let value):
-            update { $0.category = value }
+            update { $0.category = value.rawValue }
         case .baseInfoChanged(let value):
-            update { $0.text.baseInfo = value }
+            update { form in
+                let language = (form.language.contentKey ?? "ru")
+                let before = form.text.baseInfo
+                form.editorial.moveLinks(language: language, field: "baseInfo", from: before, to: value)
+                form.text.baseInfo = value
+            }
         case .allInfoChanged(let value):
-            update { $0.text.allInfo = value }
+            update { form in
+                let language = (form.language.contentKey ?? "ru")
+                let before = form.text.allInfo
+                form.editorial.moveLinks(language: language, field: "allInfo", from: before, to: value)
+                form.text.allInfo = value
+            }
         case .rewardCountChanged(let reward, let delta):
             update { form in
                 let count = max((form.rewards[reward] ?? 0) + delta, 0)
@@ -107,6 +138,9 @@ final class VeteranEditorViewModel {
         case .entryChanged(let entry):
             update { form in
                 if let index = form.text.entries.firstIndex(where: { return $0.id == entry.id }) {
+                    if case .paragraph(let before) = form.text.entries[index].kind, case .paragraph(let next) = entry.kind {
+                        form.editorial.moveLinks(language: (form.language.contentKey ?? "ru"), field: "paragraph", from: before, to: next)
+                    }
                     form.text.entries[index] = entry
                 }
             }
@@ -125,12 +159,17 @@ final class VeteranEditorViewModel {
             guard let form, form.isValid else {
                 return
             }
-            runWrite { [contentEditorRepository] in try await contentEditorRepository.saveVeteran(form.toVeteran()) }
+            runWrite {
+                var draft = form
+                draft.id = try await self.ensureId()
+                let veteran = draft.toVeteran()
+                try await self.contentEditorRepository.saveVeteran(veteran, editorial: draft.editorial.matching(veteran))
+            }
         case .delete:
-            guard !isNew else {
+            guard !isNew, let id = form?.id else {
                 return
             }
-            runWrite { [contentEditorRepository, veteranId] in try await contentEditorRepository.deleteVeteran(veteranId: veteranId) }
+            runWrite { [contentEditorRepository] in try await contentEditorRepository.deleteVeteran(veteranId: id) }
         }
     }
 
@@ -147,22 +186,34 @@ final class VeteranEditorViewModel {
         _ request: @escaping (MediaRepository, String) async throws -> String,
         apply: @escaping (inout VeteranForm, String) -> Void
     ) {
-        guard let form else {
-            return
-        }
+        guard form != nil else { return }
         status.uploads += 1
         status.failure = nil
         rebuild()
-        let folder = "\(Self.mediaFolder)/\(form.id)"
         Task {
             do {
-                let url = try await request(mediaRepository, folder)
+                let id = try await ensureId()
+                let url = try await request(mediaRepository, "\(Self.mediaFolder)/\(id)")
                 update { apply(&$0, url) }
             } catch {
                 status.failure = EditorFailure(uploadError: error)
             }
             status.uploads -= 1
             rebuild()
+        }
+    }
+
+    private func ensureId() async throws -> String {
+        if let id = form?.id, !id.isEmpty { return id }
+        let allocation = idAllocation ?? (token: UUID(), task: Task { try await contentEditorRepository.newVeteranId() })
+        idAllocation = allocation
+        do {
+            let id = try await allocation.task.value
+            update { $0.id = id }
+            return id
+        } catch {
+            if idAllocation?.token == allocation.token { idAllocation = nil }
+            throw error
         }
     }
 
@@ -189,6 +240,6 @@ final class VeteranEditorViewModel {
         guard let form else {
             return
         }
-        veteranEditorUiState = .editing(data: VeteranEditorUiData(form: form, burials: burials, isNew: isNew, status: status, currentUid: currentUid))
+        veteranEditorUiState = .editing(data: VeteranEditorUiData(veterans: veterans, form: form, burials: burials, isNew: isNew, status: status, currentUid: currentUid))
     }
 }

@@ -27,11 +27,9 @@ struct MapScreen: View {
         }
         .overlay(alignment: .topTrailing) {
             MapControls(
-                checkedWar: data.checkedWar,
-                checkedArt: data.checkedArt,
+                categories: data.categories,
                 isSatellite: isSatellite,
-                onWarChange: { onAction(.warToggled($0)) },
-                onArtChange: { onAction(.artToggled($0)) },
+                onCategoryToggle: { onAction(.categoryToggled($0)) },
                 onMapTypeTap: { isSatellite.toggle() },
                 onMyLocationTap: showMyLocation
             )

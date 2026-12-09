@@ -1,6 +1,159 @@
 {
   "sourceLanguage": "ru",
   "strings": {
+    "veteran_admin_comment": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каментарый адміністратара"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Комментарий администратора"
+          }
+        }
+      }
+    },
+    "add_veteran_link": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дадаць спасылку на анкету"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить ссылку на анкету"
+          }
+        }
+      }
+    },
+    "remove_veteran_link": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выдаліць спасылку: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снять ссылку: %@"
+          }
+        }
+      }
+    },
+    "veteran_color_none": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без пазнакі"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без пометки"
+          }
+        }
+      }
+    },
+    "veteran_color_green": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зялёны"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зелёный"
+          }
+        }
+      }
+    },
+    "veteran_color_red": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чырвоны"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Красный"
+          }
+        }
+      }
+    },
+    "veteran_color_blue": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сіні"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Синий"
+          }
+        }
+      }
+    },
+    "veteran_color_yellow": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жоўты"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жёлтый"
+          }
+        }
+      }
+    },
+    "veteran_color_error": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не ўдалося змяніць пазнаку"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось изменить пометку"
+          }
+        }
+      }
+    },
     "": {},
     "about_cemetery": {
       "extractionState": "manual",
@@ -785,6 +938,35 @@
         }
       }
     },
+    "alexander_nevsky": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ордэн Аляксандра Неўскага"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Order of Alexander Nevsky"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Орден Александра Невского"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "亚历山大·涅夫斯基勋章"
+          }
+        }
+      }
+    },
     "allow_camera_access": {
       "extractionState": "manual",
       "localizations": {
@@ -1389,6 +1571,35 @@
         }
       }
     },
+    "bohdan_khmelnytsky_first": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ордэн Багдана Хмяльніцкага I ступені"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Order of Bohdan Khmelnytsky, 1st class"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Орден Богдана Хмельницкого I степени"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一级波格丹·赫梅利尼茨基勋章"
+          }
+        }
+      }
+    },
     "burial_place": {
       "extractionState": "manual",
       "localizations": {
@@ -1836,6 +2047,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "说明"
+          }
+        }
+      }
+    },
+    "capture_of_budapest": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За ўзяцце Будапешта»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal “For the Capture of Budapest”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За взятие Будапешта»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "攻克布达佩斯奖章"
+          }
+        }
+      }
+    },
+    "capture_of_vienna": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За ўзяцце Вены»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal “For the Capture of Vienna”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За взятие Вены»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "攻克维也纳奖章"
           }
         }
       }
@@ -2498,6 +2767,180 @@
           "stringUnit": {
             "state": "translated",
             "value": "纪念日 · %1$lld"
+          }
+        }
+      }
+    },
+    "defence_of_caucasus": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За абарону Каўказа»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal “For the Defence of the Caucasus”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За оборону Кавказа»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保卫高加索奖章"
+          }
+        }
+      }
+    },
+    "defence_of_leningrad": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За абарону Ленінграда»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal “For the Defence of Leningrad”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За оборону Ленинграда»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保卫列宁格勒奖章"
+          }
+        }
+      }
+    },
+    "defence_of_minsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За абарону Мінска»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal “For the Defence of Minsk”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За оборону Минска»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保卫明斯克奖章"
+          }
+        }
+      }
+    },
+    "defence_of_moscow": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За абарону Масквы»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal “For the Defence of Moscow”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За оборону Москвы»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保卫莫斯科奖章"
+          }
+        }
+      }
+    },
+    "defence_of_odessa": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За абарону Адэсы»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal “For the Defence of Odessa”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За оборону Одессы»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保卫敖德萨奖章"
+          }
+        }
+      }
+    },
+    "defence_of_stalingrad": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За абарону Сталінграда»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal “For the Defence of Stalingrad”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За оборону Сталинграда»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保卫斯大林格勒奖章"
           }
         }
       }
@@ -3239,6 +3682,64 @@
         }
       }
     },
+    "fifty_years_ussr_armed_forces": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Юбілейны медаль «50 гадоў Узброеных сіл СССР»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jubilee Medal “50 Years of the Armed Forces of the USSR”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Юбилейная медаль «50 лет Вооружённых сил СССР»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "苏联武装力量50周年纪念奖章"
+          }
+        }
+      }
+    },
+    "for_battle_merit": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За баявыя заслугі»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal “For Battle Merit”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За боевые заслуги»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "战功奖章"
+          }
+        }
+      }
+    },
     "for_cemetery_editors_msg": {
       "extractionState": "manual",
       "localizations": {
@@ -3264,6 +3765,93 @@
           "stringUnit": {
             "state": "translated",
             "value": "供纪念馆编辑使用：老兵、安葬地点、导览和访客申请"
+          }
+        }
+      }
+    },
+    "forty_years_of_victory": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Юбілейны медаль «Сорак гадоў перамогі ў Вялікай Айчыннай вайне 1941–1945 гг.»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jubilee Medal “Forty Years of Victory in the Great Patriotic War 1941–1945”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Юбилейная медаль «Сорок лет победы в Великой Отечественной войне 1941–1945 гг.»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1941—1945年伟大卫国战争胜利40周年纪念奖章"
+          }
+        }
+      }
+    },
+    "forty_years_ussr_armed_forces": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Юбілейны медаль «40 гадоў Узброеных сіл СССР»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jubilee Medal “40 Years of the Armed Forces of the USSR”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Юбилейная медаль «40 лет Вооружённых сил СССР»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "苏联武装力量40周年纪念奖章"
+          }
+        }
+      }
+    },
+    "francysk_skaryna": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль Францыска Скарыны (1995 год)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal of Francysk Skaryna (1995)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль Франциска Скорины (1995 год)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "弗朗齐斯克·斯卡里纳奖章（1995年）"
           }
         }
       }
@@ -3351,6 +3939,93 @@
           "stringUnit": {
             "state": "translated",
             "value": "图库"
+          }
+        }
+      }
+    },
+    "george_cross_fourth": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Георгіеўскі крыж IV ступені"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cross of Saint George, 4th class"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Георгиевский крест IV степени"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四级圣乔治十字勋章"
+          }
+        }
+      }
+    },
+    "george_cross_second": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Георгіеўскі крыж II ступені"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cross of Saint George, 2nd class"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Георгиевский крест II степени"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二级圣乔治十字勋章"
+          }
+        }
+      }
+    },
+    "george_cross_third": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Георгіеўскі крыж III ступені"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cross of Saint George, 3rd class"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Георгиевский крест III степени"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三级圣乔治十字勋章"
           }
         }
       }
@@ -3554,6 +4229,122 @@
           "stringUnit": {
             "state": "translated",
             "value": "历史简介"
+          }
+        }
+      }
+    },
+    "home_front_workers": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Працаўнікі тылу"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home front workers"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Труженики тыла"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后方劳动者"
+          }
+        }
+      }
+    },
+    "honorary_railway_worker": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нагрудны знак «Ганаровы чыгуначнік»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Badge “Honorary Railway Worker”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нагрудный знак «Почётный железнодорожник»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "荣誉铁路工作者徽章"
+          }
+        }
+      }
+    },
+    "honored_culture_worker": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заслужаны дзеяч культуры"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Honored cultural figure"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заслуженный деятель культуры"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "功勋文化工作者"
+          }
+        }
+      }
+    },
+    "honored_industry_workers": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заслужаныя работнікі галін"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Honored industry workers"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заслуженные работники отраслей"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各行业功勋工作者"
           }
         }
       }
@@ -3819,6 +4610,64 @@
         }
       }
     },
+    "kutuzov_first": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ордэн Кутузава I ступені"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Order of Kutuzov, 1st class"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Орден Кутузова I степени"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一级库图佐夫勋章"
+          }
+        }
+      }
+    },
+    "labour_red_banner": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ордэн Працоўнага Чырвонага Сцяга"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Order of the Red Banner of Labour"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Орден Трудового Красного Знамени"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "劳动红旗勋章"
+          }
+        }
+      }
+    },
     "language": {
       "extractionState": "manual",
       "localizations": {
@@ -3906,6 +4755,35 @@
         }
       }
     },
+    "legion_of_honour": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ордэн Ганаровага легіёна"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Order of the Legion of Honour"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Орден Почётного легиона"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "荣誉军团勋章"
+          }
+        }
+      }
+    },
     "lenin": {
       "extractionState": "manual",
       "localizations": {
@@ -3931,6 +4809,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "列宁勋章"
+          }
+        }
+      }
+    },
+    "lenin_birth_centenary": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «У азнаменаванне 100-годдзя з дня нараджэння Уладзіміра Ільіча Леніна»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal “In Commemoration of the 100th Anniversary of the Birth of Vladimir Ilyich Lenin”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «В ознаменование 100-летия со дня рождения Владимира Ильича Ленина»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "弗拉基米尔·伊里奇·列宁诞辰100周年纪念奖章"
+          }
+        }
+      }
+    },
+    "leningrad_250th_anniversary": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «У памяць 250-годдзя Ленінграда»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal “In Commemoration of the 250th Anniversary of Leningrad”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «В память 250-летия Ленинграда»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列宁格勒建城250周年纪念奖章"
           }
         }
       }
@@ -4312,6 +5248,35 @@
         }
       }
     },
+    "meritorious_labour": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За доблесную працу ў Вялікай Айчыннай вайне 1941–1945 гг.»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal “For Valiant Labour in the Great Patriotic War 1941–1945”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За доблестный труд в Великой Отечественной войне 1941–1945 гг.»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1941—1945年伟大卫国战争英勇劳动奖章"
+          }
+        }
+      }
+    },
     "message": {
       "extractionState": "manual",
       "localizations": {
@@ -4337,6 +5302,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "消息"
+          }
+        }
+      }
+    },
+    "military_personnel": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вайскоўцы"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Military personnel"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Военнослужащие"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "军人"
           }
         }
       }
@@ -4453,6 +5447,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "更多"
+          }
+        }
+      }
+    },
+    "moscow_800th_anniversary": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «У памяць 800-годдзя Масквы»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal “In Commemoration of the 800th Anniversary of Moscow”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «В память 800-летия Москвы»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "莫斯科建城800周年纪念奖章"
           }
         }
       }
@@ -5327,6 +6350,64 @@
         }
       }
     },
+    "partisan_first": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «Партызану Айчыннай вайны» I ступені"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal “To a Partisan of the Patriotic War”, 1st class"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «Партизану Отечественной войны» I степени"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卫国战争游击队员奖章一级"
+          }
+        }
+      }
+    },
+    "partisans_underground": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Партызаны і падпольшчыкі"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partisans and underground resistance members"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Партизаны и подпольщики"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游击队员和地下抵抗组织成员"
+          }
+        }
+      }
+    },
     "partizan": {
       "extractionState": "manual",
       "localizations": {
@@ -5381,6 +6462,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "密码"
+          }
+        }
+      }
+    },
+    "patriotic_war_first": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ордэн Айчыннай вайны I ступені"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Order of the Patriotic War, 1st class"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Орден Отечественной войны I степени"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一级卫国战争勋章"
+          }
+        }
+      }
+    },
+    "patriotic_war_second": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ордэн Айчыннай вайны II ступені"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Order of the Patriotic War, 2nd class"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Орден Отечественной войны II степени"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二级卫国战争勋章"
           }
         }
       }
@@ -5795,6 +6934,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "资料卡中似乎已有此内容"
+          }
+        }
+      }
+    },
+    "public_statesmen": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Грамадскія і дзяржаўныя дзеячы"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Public figures and statespeople"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Общественные и государственные деятели"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "社会活动家和国家领导人"
+          }
+        }
+      }
+    },
+    "rank": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Званне"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rank"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Звание"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "称号"
           }
         }
       }
@@ -6585,6 +7782,122 @@
       },
       "shouldTranslate": false
     },
+    "saint_anna": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ордэн Святой Ганны"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Order of Saint Anna"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Орден Святой Анны"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圣安娜勋章"
+          }
+        }
+      }
+    },
+    "saint_stanislaus": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ордэн Святога Станіслава"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Order of Saint Stanislaus"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Орден Святого Станислава"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圣斯坦尼斯劳斯勋章"
+          }
+        }
+      }
+    },
+    "saint_vladimir": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ордэн Святога Уладзіміра"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Order of Saint Vladimir"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Орден Святого Владимира"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圣弗拉基米尔勋章"
+          }
+        }
+      }
+    },
+    "saints_maurice_and_lazarus": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ордэн Святых Маўрыкія і Лазара"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Order of Saints Maurice and Lazarus"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Орден Святых Маврикия и Лазаря"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圣莫里斯和拉撒路勋章"
+          }
+        }
+      }
+    },
     "satellite": {
       "extractionState": "manual",
       "localizations": {
@@ -6755,6 +8068,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "地图"
+          }
+        }
+      }
+    },
+    "science_education": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дзеячы навукі і адукацыі"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Figures in science and education"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Деятели науки и образования"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "科学和教育界人士"
           }
         }
       }
@@ -7219,6 +8561,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前登录账户\n%1$@"
+          }
+        }
+      }
+    },
+    "sixty_years_ussr_armed_forces": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Юбілейны медаль «60 гадоў Узброеных сіл СССР»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jubilee Medal “60 Years of the Armed Forces of the USSR”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Юбилейная медаль «60 лет Вооружённых сил СССР»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "苏联武装力量60周年纪念奖章"
           }
         }
       }
@@ -7840,6 +9211,64 @@
         }
       }
     },
+    "thirty_years_of_victory": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Юбілейны медаль «Трыццаць гадоў перамогі ў Вялікай Айчыннай вайне 1941–1945 гг.»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jubilee Medal “Thirty Years of Victory in the Great Patriotic War 1941–1945”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Юбилейная медаль «Тридцать лет победы в Великой Отечественной войне 1941–1945 гг.»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1941—1945年伟大卫国战争胜利30周年纪念奖章"
+          }
+        }
+      }
+    },
+    "thirty_years_soviet_army_navy": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Юбілейны медаль «30 гадоў Савецкай Арміі і Флоту»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jubilee Medal “30 Years of the Soviet Army and Navy”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Юбилейная медаль «30 лет Советской Армии и Флота»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "苏联陆军和海军30周年纪念奖章"
+          }
+        }
+      }
+    },
     "times_count": {
       "extractionState": "manual",
       "localizations": {
@@ -8039,6 +9468,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "照片或音频无法上传——请检查网络和文件大小。如果错误重复出现，请让开发者将您的 UID 添加到 Storage 规则中。\n登录时提示“没有管理员权限”——数据库中 OurMemory/Admins 下没有您的 UID。请按“管理员”部分的步骤操作。\n访客看不到更改——应用每次启动只加载一次数据，重启后才会显示新内容。\n在访客手机上登录管理员会使其 Google 登录失效。请使用自己的手机操作。"
+          }
+        }
+      }
+    },
+    "twenty_years_of_victory": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Юбілейны медаль «Дваццаць гадоў перамогі ў Вялікай Айчыннай вайне 1941–1945 гг.»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jubilee Medal “Twenty Years of Victory in the Great Patriotic War 1941–1945”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Юбилейная медаль «Двадцать лет победы в Великой Отечественной войне 1941–1945 гг.»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1941—1945年伟大卫国战争胜利20周年纪念奖章"
+          }
+        }
+      }
+    },
+    "twenty_years_red_army": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «20 гадоў Рабоча-Сялянскай Чырвонай Арміі»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal “20 Years of the Workers’ and Peasants’ Red Army”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «20 лет Рабоче-Крестьянской Красной Армии»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工农红军成立20周年奖章"
           }
         }
       }
@@ -8283,6 +9770,35 @@
         }
       }
     },
+    "veteran_of_ussr_armed_forces": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «Ветэран Узброеных сіл СССР»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal “Veteran of the Armed Forces of the USSR”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «Ветеран Вооружённых сил СССР»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "苏联武装力量老兵奖章"
+          }
+        }
+      }
+    },
     "veteran_steps": {
       "extractionState": "manual",
       "localizations": {
@@ -8366,6 +9882,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "胜利日"
+          }
+        }
+      }
+    },
+    "victory_over_japan": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За перамогу над Японіяй»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medal “For Victory over Japan”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Медаль «За победу над Японией»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "战胜日本奖章"
           }
         }
       }
@@ -8514,6 +10059,18 @@
           }
         }
       }
+    },
+    "wikimedia_commons": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wikimedia Commons"
+          }
+        }
+      },
+      "shouldTranslate": false
     },
     "write_to_us": {
       "extractionState": "manual",
