@@ -38,7 +38,7 @@ struct DetailsScreen: View {
                         AudioPlayerCard(playbackState: playbackState) { onAction(.audio($0)) }
                     }
                     if !data.paragraphs.isEmpty {
-                        ExpandableTextSection(title: "biography", paragraphs: data.paragraphs, links: data.biographyLinks, onVeteranOpen: onVeteranOpen)
+                        ExpandableTextSection(title: "biography", paragraphs: data.paragraphs, links: data.biographyLinks, formatBiography: true, onVeteranOpen: onVeteranOpen)
                     }
                     if !data.media.isEmpty {
                         MediaGallery(title: "docs", media: data.media)
