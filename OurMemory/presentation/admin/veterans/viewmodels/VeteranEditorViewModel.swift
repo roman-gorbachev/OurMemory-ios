@@ -12,6 +12,7 @@ final class VeteranEditorViewModel {
     @ObservationIgnored private let veteranId: String
     @ObservationIgnored private let veteransRepository: VeteransRepository
     @ObservationIgnored private let burialsRepository: BurialsRepository
+    let edits: EditSession?
     @ObservationIgnored private let contentEditorRepository: ContentEditorRepository
     @ObservationIgnored private let mediaRepository: MediaRepository
     @ObservationIgnored private let currentUid: String
@@ -33,6 +34,7 @@ final class VeteranEditorViewModel {
         self.veteransRepository = veteransRepository
         self.burialsRepository = burialsRepository
         self.contentEditorRepository = contentEditorRepository
+        self.edits = contentEditorRepository.editSession()
         self.mediaRepository = mediaRepository
         self.currentUid = currentUid
     }
@@ -58,13 +60,21 @@ final class VeteranEditorViewModel {
                     veteransRepository.invalidate()
                     veterans = try await veteransRepository.originalVeterans()
                 }
-                guard let veteran = veterans.first(where: { return $0.id == id }) else {
-                    veteranEditorUiState = .error
-                    return
+                if let edits {
+                    let (veteran, metadata) = try await edits.open("Veterans/veteran" + id, type: Veteran.self, veteranId: id)
+                    var draft = VeteranForm(veteran: veteran)
+                    draft.editorial = metadata ?? VeteranEditorial()
+                    try edits.baseline(draft.toVeteran(), metadata: metadata)
+                    form = draft
+                } else {
+                    guard let veteran = veterans.first(where: { return $0.id == id }) else {
+                        veteranEditorUiState = .error
+                        return
+                    }
+                    let metadata = try await editorial.load(veteran.id)
+                    form = VeteranForm(veteran: veteran)
+                    form?.editorial = metadata
                 }
-                let metadata = try await editorial.load(veteran.id)
-                form = VeteranForm(veteran: veteran)
-                form?.editorial = metadata
             }
             burials = loadedBurials.map { return $0.toUiModel() }
             rebuild()
@@ -163,13 +173,26 @@ final class VeteranEditorViewModel {
                 var draft = form
                 draft.id = try await self.ensureId()
                 let veteran = draft.toVeteran()
-                try await self.contentEditorRepository.saveVeteran(veteran, editorial: draft.editorial.matching(veteran))
+                let metadata = draft.editorial.matching(veteran)
+                if let edits = self.edits {
+                    try await edits.save("Veterans/veteran" + veteran.id, veteran, veteranId: veteran.id, metadata: metadata)
+                    self.veteransRepository.invalidate()
+                } else {
+                    try await self.contentEditorRepository.saveVeteran(veteran, editorial: metadata)
+                }
             }
         case .delete:
             guard !isNew, let id = form?.id else {
                 return
             }
-            runWrite { [contentEditorRepository] in try await contentEditorRepository.deleteVeteran(veteranId: id) }
+            runWrite {
+                if let edits = self.edits {
+                    try await edits.delete("Veterans/veteran" + id, veteranId: id)
+                    self.veteransRepository.invalidate()
+                } else {
+                    try await self.contentEditorRepository.deleteVeteran(veteranId: id)
+                }
+            }
         }
     }
 

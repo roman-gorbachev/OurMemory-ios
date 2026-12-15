@@ -1,0 +1,230 @@
+import FirebaseAuth
+import FirebaseDatabase
+import Foundation
+import Observation
+
+@Observable
+final class EditSession {
+    private static let attempts = 3
+    private static let languages: Set<String> = ["ru", "be", "en", "zh"]
+    private typealias Fields = [String: Any]
+    private let owner = Auth.auth().currentUser?.uid
+
+    private func verifyOwner() throws {
+        guard let owner, owner == Auth.auth().currentUser?.uid else {
+            throw CocoaError(.fileWriteNoPermission)
+        }
+    }
+
+    private let root: DatabaseReference
+    private var path: String?
+    private var version = 0
+    private var original: Fields = [:]
+    private var initial: Fields = [:]
+    private var choice: CheckedContinuation<Bool?, Never>?
+    private(set) var conflict: (original: String, local: String, remote: String)?
+
+    init(root: DatabaseReference) {
+        self.root = root
+    }
+
+    func choose(_ local: Bool?) {
+        let request = choice
+        choice = nil
+        conflict = nil
+        request?.resume(returning: local)
+    }
+
+    private func fields(_ raw: Any, metadata: VeteranEditorial?) throws -> Fields {
+        guard var record = raw as? Fields else { throw CocoaError(.coderReadCorrupt) }
+        if let metadata {
+            if !metadata.comment.isBlank { record["comment"] = metadata.comment }
+            record["links"] = try Database.Encoder().encode(metadata.links.filter { return Self.languages.contains($0.key) })
+        }
+        var result: Fields = [:]
+        func flatten(_ input: Fields, prefix: String) {
+            for (name, value) in input {
+                let key = prefix + name
+                if let children = value as? Fields {
+                    flatten(children, prefix: key + "/")
+                } else if !(value is NSNull) && (value as? [Any])?.isEmpty != true {
+                    result[key] = value
+                }
+            }
+        }
+        flatten(record, prefix: "")
+        return result
+    }
+
+    private func revision(_ key: String) async throws -> Int {
+        let data = try await root.child("EditVersions/" + key).getData()
+        return try EditVersion.parse(data.value)
+    }
+
+    private func read(_ key: String, veteranId: String?) async throws -> (Int, DataSnapshot, VeteranEditorial?) {
+        for _ in 0..<Self.attempts {
+            let before = try await revision(key)
+            let snapshot = try await root.child(key).getData()
+            guard snapshot.exists() else { throw CocoaError(.fileNoSuchFile) }
+            var metadata: VeteranEditorial?
+            if let veteranId { metadata = try await VeteranEditorialDataSource(root: root).load(veteranId) }
+            if try await revision(key) == before { return (before, snapshot, metadata) }
+        }
+        throw CocoaError(.fileWriteUnknown)
+    }
+
+    func open<T: Decodable>(_ key: String, type: T.Type, veteranId: String? = nil) async throws -> (T, VeteranEditorial?) {
+        let (before, data, metadata) = try await read(key, veteranId: veteranId)
+        let id = veteranId ?? key.components(separatedBy: "/").last
+        guard let value = data.value, data.childSnapshot(forPath: "id").value as? String == id else {
+            throw CocoaError(.coderReadCorrupt)
+        }
+        original = try fields(value, metadata: metadata)
+        path = key
+        version = before
+        return (try data.data(as: type), metadata)
+    }
+
+    func baseline<T: Encodable>(_ model: T, metadata: VeteranEditorial? = nil) throws {
+        initial = try fields(Database.Encoder().encode(model), metadata: metadata)
+    }
+
+    private func group(_ key: String) -> String {
+        let parts = key.components(separatedBy: "/")
+        switch parts.last ?? "" {
+        case "latitude", "longitude": return "coordinates"
+        case "category", "secondaryCategory": return "categories"
+        case "baseInfo", "allInfo", "veteransInfo": return "links/" + (parts.first == "translations" ? parts[1] : "ru")
+        default: return key
+        }
+    }
+
+    private func equal(_ left: Any?, _ right: Any?) -> Bool {
+        return NSDictionary(dictionary: ["value": left ?? NSNull()]).isEqual(to: ["value": right ?? NSNull()])
+    }
+
+    private func merge(_ draft: Fields, _ latest: Fields) async throws -> Fields {
+        let dirty = Set(draft.keys).union(initial.keys).filter { return !equal(draft[$0], initial[$0]) }
+        var local = original
+        for key in dirty { local[key] = draft[key] }
+        if dirty.contains("rewards") {
+            let known = Set(Reward.allCases.map { return String($0.rawValue) })
+            let unknown = (latest["rewards"] as? String ?? "").components(separatedBy: ",").filter {
+                return !$0.isBlank && !known.contains($0.trimmingCharacters(in: .whitespaces))
+            }
+            local["rewards"] = ([(draft["rewards"] as? String ?? "")] + unknown).filter { return !$0.isEmpty }.joined(separator: ",")
+        }
+        var result: Fields = [:]
+        let all = Set(original.keys).union(local.keys).union(latest.keys)
+        for name in Set(dirty.map { return group($0) }).sorted() {
+            let keys = all.filter { return group($0) == name }.sorted()
+            if keys.allSatisfy({ return equal(local[$0], latest[$0]) }) { continue }
+            if keys.contains(where: { return !equal(original[$0], latest[$0]) }) {
+                func describe(_ values: Fields) -> String {
+                    return keys.map { return "\($0): \(values[$0] ?? "-")" }.joined(separator: "\n")
+                }
+                let useLocal: Bool? = await withCheckedContinuation { continuation in
+                    choice = continuation
+                    conflict = (describe(original), describe(local), describe(latest))
+                }
+                guard let useLocal else { throw CancellationError() }
+                if !useLocal { continue }
+            }
+            for key in keys where !equal(local[key], latest[key]) { result[key] = local[key] ?? NSNull() }
+        }
+        return result
+    }
+
+    private func preserveStops(_ draft: inout Fields, indices: [Int?]) throws {
+        guard !equal(draft["stops"], initial["stops"]), !indices.isEmpty else { return }
+        guard let raw = original["stops"] as? [Fields], var stops = draft["stops"] as? [Fields] else {
+            if indices.contains(where: { return $0 != nil }) { throw CocoaError(.coderReadCorrupt) }
+            return
+        }
+        for (index, source) in indices.enumerated() {
+            guard let source else { continue }
+            guard raw.indices.contains(source), stops.indices.contains(index) else { throw CocoaError(.coderReadCorrupt) }
+            let prior = raw[source]
+            var texts = prior["translations"] as? Fields ?? [:]
+            let edited = stops[index]["translations"] as? Fields ?? [:]
+            for language in Self.languages where language != "ru" {
+                var fields = texts[language] as? Fields ?? [:]
+                fields.removeValue(forKey: "text")
+                fields.removeValue(forKey: "audioUrl")
+                fields.merge(edited[language] as? Fields ?? [:]) { _, new in return new }
+                if fields.isEmpty { texts.removeValue(forKey: language) } else { texts[language] = fields }
+            }
+            stops[index] = prior.merging(stops[index]) { _, new in return new }
+            stops[index]["translations"] = texts
+        }
+        draft["stops"] = stops
+    }
+
+    func save<T: Encodable>(
+        _ key: String,
+        _ model: T,
+        veteranId: String? = nil,
+        metadata: VeteranEditorial? = nil,
+        stopIndices: [Int?] = []
+    ) async throws {
+        guard key.components(separatedBy: "/").last?.isBlank == false, path == nil || path == key else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        let encoded = try Database.Encoder().encode(model)
+        let versionPath = "EditVersions/" + key
+        if path == nil {
+            let existing = try await root.child(key).getData()
+            guard !existing.exists(), try await revision(key) == 0 else { throw CocoaError(.fileWriteFileExists) }
+            var creation: Fields = [key: encoded, versionPath: 1]
+            if let veteranId, let metadata {
+                creation[VeteranEditorialDataSource.notePath(veteranId) + "/comment"] = metadata.comment.isBlank ? NSNull() : metadata.comment
+                let links = try Database.Encoder().encode(metadata.links)
+                creation[VeteranEditorialDataSource.linksPath(veteranId)] = metadata.links.isEmpty ? NSNull() : links
+            }
+            try verifyOwner()
+            try await root.updateChildValues(creation)
+            return
+        }
+        var draft = try fields(encoded, metadata: metadata)
+        try preserveStops(&draft, indices: stopIndices)
+        for _ in 0..<Self.attempts {
+            let (before, snapshot, editorial) = try await read(key, veteranId: veteranId)
+            guard let value = snapshot.value else { throw CocoaError(.fileNoSuchFile) }
+            guard before >= version, snapshot.childSnapshot(forPath: "id").value as? String == original["id"] as? String else {
+                throw CocoaError(.fileWriteUnknown)
+            }
+            let changes = try await merge(draft, fields(value, metadata: editorial))
+            try verifyOwner()
+            if changes.isEmpty { return }
+            var update: Fields = [versionPath: before + 1]
+            for (field, entry) in changes {
+                if let veteranId, field == "comment" {
+                    update[VeteranEditorialDataSource.notePath(veteranId) + "/comment"] = entry
+                } else if let veteranId, field.hasPrefix("links/") {
+                    update[VeteranEditorialDataSource.linksPath(veteranId) + String(field.dropFirst("links".count))] = entry
+                } else {
+                    update[key + "/" + field] = entry
+                }
+            }
+            do {
+                try await root.updateChildValues(update)
+                return
+            } catch {
+                try Task.checkCancellation()
+                if try await revision(key) == before { throw error }
+            }
+        }
+        throw CocoaError(.fileWriteUnknown)
+    }
+
+    func delete(_ key: String, veteranId: String? = nil) async throws {
+        guard key == path, try await revision(key) == version else { throw CocoaError(.fileWriteUnknown) }
+        var updates: Fields = [key: NSNull(), "EditVersions/" + key: version + 1]
+        if let veteranId {
+            updates[VeteranEditorialDataSource.notePath(veteranId)] = NSNull()
+            updates[VeteranEditorialDataSource.linksPath(veteranId)] = NSNull()
+        }
+        try verifyOwner()
+        try await root.updateChildValues(updates)
+    }
+}

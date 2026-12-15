@@ -1,6 +1,7 @@
 import Foundation
 
 protocol ContentDataSource: AnyObject {
+    func editSession() -> EditSession?
     func saveVeteran(_ veteran: Veteran, editorial: VeteranEditorial) async throws
     func saveVeteran(_ veteran: Veteran) async throws
     func deleteVeteran(veteranId: String) async throws
@@ -14,6 +15,7 @@ protocol ContentDataSource: AnyObject {
 
 
 extension ContentDataSource {
+    func editSession() -> EditSession? { return nil }
     func saveVeteran(_ veteran: Veteran, editorial: VeteranEditorial) async throws {
         try await saveVeteran(veteran)
     }

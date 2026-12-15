@@ -8,6 +8,7 @@ final class BurialEditorViewModel {
 
     @ObservationIgnored private let burialId: String
     @ObservationIgnored private let burialsRepository: BurialsRepository
+    let edits: EditSession?
     @ObservationIgnored private let contentEditorRepository: ContentEditorRepository
     @ObservationIgnored private let mediaRepository: MediaRepository
     @ObservationIgnored private let currentUid: String
@@ -24,6 +25,7 @@ final class BurialEditorViewModel {
         self.burialId = burialId
         self.burialsRepository = burialsRepository
         self.contentEditorRepository = contentEditorRepository
+        self.edits = contentEditorRepository.editSession()
         self.mediaRepository = mediaRepository
         self.currentUid = currentUid
     }
@@ -43,6 +45,18 @@ final class BurialEditorViewModel {
                 longitude: CemeteryLocation.longitude
             )
             rebuild()
+            return
+        }
+        if let edits {
+            do {
+                let (burial, _) = try await edits.open("Burials/" + burialId, type: Burial.self)
+                let draft = BurialForm(burial: burial)
+                try edits.baseline(draft.toBurial())
+                form = draft
+                rebuild()
+            } catch {
+                burialEditorUiState = .error
+            }
             return
         }
         guard let burial = try? await burialsRepository.originalBurials().first(where: { return $0.id == burialId }) else {
@@ -126,7 +140,12 @@ final class BurialEditorViewModel {
         rebuild()
         Task {
             do {
-                try await contentEditorRepository.saveBurial(form.toBurial())
+                if let edits {
+                    try await edits.save("Burials/" + form.id, form.toBurial())
+                    burialsRepository.invalidate()
+                } else {
+                    try await contentEditorRepository.saveBurial(form.toBurial())
+                }
                 status.isClosed = true
             } catch {
                 status.failure = .save

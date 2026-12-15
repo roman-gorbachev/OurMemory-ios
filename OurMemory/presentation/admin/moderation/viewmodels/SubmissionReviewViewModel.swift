@@ -150,6 +150,8 @@ final class SubmissionReviewViewModel {
             do {
                 try await decision()
                 isFinished = true
+            } catch ModerationError.alreadyReviewed {
+                failure = .closed
             } catch ModerationError.permissionDenied {
                 failure = .noPermission
             } catch {

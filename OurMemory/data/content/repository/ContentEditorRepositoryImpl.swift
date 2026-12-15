@@ -18,6 +18,8 @@ final class ContentEditorRepositoryImpl: ContentEditorRepository {
         self.toursRepository = toursRepository
     }
 
+    func editSession() -> EditSession? { return dataSource.editSession() }
+
     func saveVeteran(_ veteran: Veteran) async throws {
         try await dataSource.saveVeteran(veteran)
         veteransRepository.invalidate()

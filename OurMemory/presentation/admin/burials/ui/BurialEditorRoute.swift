@@ -17,6 +17,13 @@ struct BurialEditorRoute: View {
             .navigationTitle(isNew ? "new_burial_place" : "burial_place")
             .navigationBarTitleDisplayMode(.inline)
             .task { await viewModel.load() }
+            .sheet(isPresented: Binding(
+                get: { return viewModel.edits?.conflict != nil },
+                set: { showing in if !showing { viewModel.edits?.choose(nil) } }
+            )) {
+                if let edits = viewModel.edits { EditConflictView(session: edits) }
+            }
+            .onDisappear { viewModel.edits?.choose(nil) }
     }
 
     private var isNew: Bool {

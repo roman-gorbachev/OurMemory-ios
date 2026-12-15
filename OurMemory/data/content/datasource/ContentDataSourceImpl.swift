@@ -14,6 +14,8 @@ final class ContentDataSourceImpl: ContentDataSource {
         tours = root.child(DatabaseNodes.tours)
     }
 
+    func editSession() -> EditSession? { return EditSession(root: root) }
+
     func saveVeteran(_ veteran: Veteran) async throws {
         try await veterans.child(VeteranKeys.forId(veteran.id)).setValue(Database.Encoder().encode(veteran))
     }

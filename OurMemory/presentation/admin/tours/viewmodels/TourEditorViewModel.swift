@@ -11,6 +11,8 @@ final class TourEditorViewModel {
     @ObservationIgnored private let toursRepository: ToursRepository
     @ObservationIgnored private let burialsRepository: BurialsRepository
     @ObservationIgnored private let veteransRepository: VeteransRepository
+    private var originalStops: [UUID] = []
+    let edits: EditSession?
     @ObservationIgnored private let contentEditorRepository: ContentEditorRepository
     @ObservationIgnored private let mediaRepository: MediaRepository
     @ObservationIgnored private let currentUid: String
@@ -32,6 +34,7 @@ final class TourEditorViewModel {
         self.burialsRepository = burialsRepository
         self.veteransRepository = veteransRepository
         self.contentEditorRepository = contentEditorRepository
+        self.edits = contentEditorRepository.editSession()
         self.mediaRepository = mediaRepository
         self.currentUid = currentUid
     }
@@ -56,6 +59,12 @@ final class TourEditorViewModel {
             }
             if isNew {
                 form = TourForm(id: contentEditorRepository.newTourId())
+            } else if let edits {
+                let (tour, _) = try await edits.open("Tours/" + tourId, type: Tour.self)
+                let draft = TourForm(tour: tour)
+                try edits.baseline(draft.toTour())
+                originalStops = draft.stops.map { return $0.id }
+                form = draft
             } else if let tour = try await toursRepository.originalTours().first(where: { return $0.id == tourId }) {
                 form = TourForm(tour: tour)
             } else {
@@ -95,12 +104,27 @@ final class TourEditorViewModel {
             guard let form, form.isValid else {
                 return
             }
-            runWrite { [contentEditorRepository] in try await contentEditorRepository.saveTour(form.toTour()) }
+            runWrite {
+                if let edits = self.edits {
+                    let indices = form.stops.map { return self.originalStops.firstIndex(of: $0.id) }
+                    try await edits.save("Tours/" + form.id, form.toTour(), stopIndices: indices)
+                    self.toursRepository.invalidate()
+                } else {
+                    try await self.contentEditorRepository.saveTour(form.toTour())
+                }
+            }
         case .delete:
             guard !isNew else {
                 return
             }
-            runWrite { [contentEditorRepository, tourId] in try await contentEditorRepository.deleteTour(tourId: tourId) }
+            runWrite {
+                if let edits = self.edits {
+                    try await edits.delete("Tours/" + self.tourId)
+                    self.toursRepository.invalidate()
+                } else {
+                    try await self.contentEditorRepository.deleteTour(tourId: self.tourId)
+                }
+            }
         }
     }
 

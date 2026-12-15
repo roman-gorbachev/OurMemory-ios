@@ -1,6 +1,7 @@
 import Foundation
 
 protocol ContentEditorRepository: AnyObject {
+    func editSession() -> EditSession?
     func saveVeteran(_ veteran: Veteran, editorial: VeteranEditorial) async throws
     func saveVeteran(_ veteran: Veteran) async throws
     func deleteVeteran(veteranId: String) async throws
@@ -14,6 +15,7 @@ protocol ContentEditorRepository: AnyObject {
 
 
 extension ContentEditorRepository {
+    func editSession() -> EditSession? { return nil }
     func saveVeteran(_ veteran: Veteran, editorial: VeteranEditorial) async throws {
         try await saveVeteran(veteran)
     }
