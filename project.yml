@@ -98,5 +98,7 @@ schemes:
         OurMemory: all
         OurMemoryTests: [test]
     test:
+      environmentVariables:
+        OURMEMORY_UNIT_TESTS: "1"
       targets:
         - OurMemoryTests

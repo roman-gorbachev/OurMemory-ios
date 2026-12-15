@@ -4,6 +4,7 @@ import Foundation
 final class SubmissionReviewViewModel {
     private(set) var submissionReviewUiState = SubmissionReviewUiState.loading
 
+    @ObservationIgnored private let reviewerUid: String?
     @ObservationIgnored private let submissionId: String
     @ObservationIgnored private let moderationRepository: ModerationRepository
     @ObservationIgnored private let veteransRepository: VeteransRepository
@@ -27,6 +28,7 @@ final class SubmissionReviewViewModel {
         veteransRepository: VeteransRepository,
         analysisRepository: SubmissionAnalysisRepository
     ) {
+        self.reviewerUid = moderationRepository.reviewerUid
         self.submissionId = submissionId
         self.moderationRepository = moderationRepository
         self.veteransRepository = veteransRepository
@@ -148,6 +150,7 @@ final class SubmissionReviewViewModel {
         rebuild()
         Task {
             do {
+                guard moderationRepository.reviewerUid == reviewerUid else { throw ModerationError.permissionDenied }
                 try await decision()
                 isFinished = true
             } catch ModerationError.alreadyReviewed {

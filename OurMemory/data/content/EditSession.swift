@@ -135,9 +135,9 @@ final class EditSession {
         return result
     }
 
-    private func preserveStops(_ draft: inout Fields, indices: [Int?]) throws {
+    private func preserveStops(_ draft: inout Fields, indices: [Int?], from snapshot: Fields) throws {
         guard !equal(draft["stops"], initial["stops"]), !indices.isEmpty else { return }
-        guard let raw = original["stops"] as? [Fields], var stops = draft["stops"] as? [Fields] else {
+        guard let raw = snapshot["stops"] as? [Fields], var stops = draft["stops"] as? [Fields] else {
             if indices.contains(where: { return $0 != nil }) { throw CocoaError(.coderReadCorrupt) }
             return
         }
@@ -185,15 +185,29 @@ final class EditSession {
             try await root.updateChildValues(creation)
             return
         }
-        var draft = try fields(encoded, metadata: metadata)
-        try preserveStops(&draft, indices: stopIndices)
+        let source = try fields(encoded, metadata: metadata)
+        var draft = source
+        try preserveStops(&draft, indices: stopIndices, from: original)
         for _ in 0..<Self.attempts {
             let (before, snapshot, editorial) = try await read(key, veteranId: veteranId)
             guard let value = snapshot.value else { throw CocoaError(.fileNoSuchFile) }
             guard before >= version, snapshot.childSnapshot(forPath: "id").value as? String == original["id"] as? String else {
                 throw CocoaError(.fileWriteUnknown)
             }
-            let changes = try await merge(draft, fields(value, metadata: editorial))
+            let latest = try fields(value, metadata: editorial)
+            var changes = try await merge(draft, latest)
+            if changes["stops"] != nil, !equal(original["stops"], latest["stops"]) {
+                guard let beforeStops = original["stops"] as? [Fields],
+                      let afterStops = latest["stops"] as? [Fields] else { throw CocoaError(.coderReadCorrupt) }
+                let indices = try StopSources.rebase(
+                    beforeStops.map { return $0["burialId"] as? String ?? "" },
+                    afterStops.map { return $0["burialId"] as? String ?? "" },
+                    stopIndices
+                )
+                var rebased = source
+                try preserveStops(&rebased, indices: indices, from: latest)
+                changes["stops"] = equal(rebased["stops"], latest["stops"]) ? nil : rebased["stops"]
+            }
             try verifyOwner()
             if changes.isEmpty { return }
             var update: Fields = [versionPath: before + 1]

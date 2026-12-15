@@ -14,7 +14,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         YMKMapKit.setApiKey(AppConfig.mapKitApiKey)
         YMKMapKit.sharedInstance().onStart()
         UNUserNotificationCenter.current().delegate = self
-        guard FirebaseEnvironment.hasConfiguration else {
+        guard ProcessInfo.processInfo.environment["OURMEMORY_UNIT_TESTS"] != "1",
+              FirebaseEnvironment.hasConfiguration else {
             return true
         }
         AppCheckSetup.install()

@@ -10,6 +10,8 @@ final class ModerationRepositoryImpl: ModerationRepository {
         self.veteransRepository = veteransRepository
     }
 
+    var reviewerUid: String? { return dataSource.reviewerUid }
+
     func submissionsPublisher() -> AnyPublisher<[Submission], Error> {
         return dataSource.submissionsPublisher()
             .map { items in

@@ -23,8 +23,8 @@ struct BurialSection: View {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
+                    .controlSize(.large)
                 }
-                .controlSize(.large)
             }
             .cardBackground()
         }

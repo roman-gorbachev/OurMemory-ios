@@ -22,6 +22,49 @@ final class CandlesRepositoryImplTests: XCTestCase {
         return calendar
     }
 
+    func testTapIsBlockedBeforeTaskStartsAndDuringCounterAnimation() {
+        var state = CandleState()
+        XCTAssertTrue(state.beginLighting())
+        XCTAssertFalse(state.beginLighting())
+        state.receive(CandleState(count: 1, isLitToday: false))
+        XCTAssertFalse(state.beginLighting())
+        state.receive(CandleState(count: 1, isLitToday: true))
+        XCTAssertFalse(state.beginLighting())
+        XCTAssertFalse(state.isLighting)
+        state.receive(CandleState(count: 1, isLitToday: false))
+        XCTAssertTrue(state.beginLighting())
+    }
+
+    func testSecondTapWhileWriteIsPendingDoesNotIncrementAgain() async throws {
+        remote.beforeCommit = { [unowned self] in
+            try await self.repository.lightCandle(veteranId: Self.veteranId)
+        }
+        try await repository.lightCandle(veteranId: Self.veteranId)
+        XCTAssertEqual(remote.counts.value[Self.veteranId], 1)
+    }
+
+    func testOtherVeteranCanBeLitWhileWriteIsPending() async throws {
+        let otherId = "11"
+        remote.beforeCommit = { [unowned self] in
+            try await self.repository.lightCandle(veteranId: otherId)
+        }
+        try await repository.lightCandle(veteranId: Self.veteranId)
+        XCTAssertEqual(remote.counts.value, [Self.veteranId: 1, otherId: 1])
+    }
+
+    func testFailedWriteAllowsRetry() async throws {
+        remote.beforeCommit = { throw URLError(.notConnectedToInternet) }
+        do {
+            try await repository.lightCandle(veteranId: Self.veteranId)
+            XCTFail("Expected write failure")
+        } catch let error as URLError {
+            XCTAssertEqual(error.code, .notConnectedToInternet)
+        }
+        XCTAssertNil(local.lastLitDate(veteranId: Self.veteranId))
+        try await repository.lightCandle(veteranId: Self.veteranId)
+        XCTAssertEqual(remote.counts.value[Self.veteranId], 1)
+    }
+
     func testCandleCanBeLitOnlyOncePerDay() async throws {
         try await repository.lightCandle(veteranId: Self.veteranId)
         try await repository.lightCandle(veteranId: Self.veteranId)
@@ -42,6 +85,7 @@ final class CandlesRepositoryImplTests: XCTestCase {
 }
 
 private final class FakeCandlesRemote: CandlesRemoteDataSource {
+    var beforeCommit: (() async throws -> Void)?
     let counts = CurrentValueSubject<[String: Int64], Error>([:])
 
     func candlesPublisher(veteranId: String) -> AnyPublisher<Int64, Error> {
@@ -49,6 +93,9 @@ private final class FakeCandlesRemote: CandlesRemoteDataSource {
     }
 
     func lightCandle(veteranId: String) async throws {
+        let action = beforeCommit
+        beforeCommit = nil
+        try await action?()
         var value = counts.value
         value[veteranId, default: 0] += 1
         counts.send(value)

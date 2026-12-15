@@ -21,6 +21,8 @@ final class ModerationDataSourceImpl: ModerationDataSource {
         submissionsReference = root.child(DatabaseNodes.submissions)
     }
 
+    var reviewerUid: String? { return auth.currentUser?.uid }
+
     func submissionsPublisher() -> AnyPublisher<[SubmissionDto], Error> {
         return submissionsReference.valuePublisher()
             .map { return $0.childrenAs(SubmissionDto.self) }
@@ -32,7 +34,7 @@ final class ModerationDataSourceImpl: ModerationDataSource {
     }
 
     private static let maxAttempts = 3
-    private var lastRequest: (uid: String, id: String, reply: String, approval: SubmissionApproval?, operation: String)?
+    private let pending = PendingReviews()
 
     func approve(_ approval: SubmissionApproval) async throws {
         try await decide(id: approval.submission.id, reply: approval.reply, approval: approval)
@@ -46,13 +48,8 @@ final class ModerationDataSourceImpl: ModerationDataSource {
         guard let uid = auth.currentUser?.uid, !id.isBlank else {
             throw ModerationError.permissionDenied
         }
-        let operation: String
-        if let prior = lastRequest, prior.uid == uid, prior.id == id, prior.reply == reply, prior.approval == approval {
-            operation = prior.operation
-        } else {
-            operation = UUID().uuidString
-            lastRequest = (uid, id, reply, approval, operation)
-        }
+        let decision = approval.map { return AnyHashable($0) } ?? AnyHashable(reply)
+        let operation = pending.operation(uid: uid, id: id, decision: decision)
         let submission = "\(DatabaseNodes.submissions)/\(id)"
         let receipt = "ReviewReceipts/\(id)"
         let veteran = approval.map { return "\(DatabaseNodes.veterans)/\(VeteranKeys.forId($0.submission.veteranId))" }
@@ -84,7 +81,7 @@ final class ModerationDataSourceImpl: ModerationDataSource {
         }
 
         for _ in 0..<Self.maxAttempts {
-            if try await completed() { return }
+            if try await completed() { pending.finish(id: id, operation: operation); return }
             let before = try await version()
             var updates: [String: Any]
             if let approval, let veteran {
@@ -112,10 +109,11 @@ final class ModerationDataSourceImpl: ModerationDataSource {
             updates[receipt] = ["reviewerUid": uid, "operationId": operation]
             do {
                 try await updateOrThrow(root, updates)
+                pending.finish(id: id, operation: operation)
                 return
             } catch {
                 try Task.checkCancellation()
-                if try await completed() { return }
+                if try await completed() { pending.finish(id: id, operation: operation); return }
                 if try await version() <= before { throw error }
             }
         }

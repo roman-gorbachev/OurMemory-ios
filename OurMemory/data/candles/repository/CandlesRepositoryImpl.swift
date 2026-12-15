@@ -7,6 +7,7 @@ final class CandlesRepositoryImpl: CandlesRepository {
     private let localDataSource: CandlesLocalDataSource
     private let calendar: Calendar
     private let now: () -> Date
+    private var lightingIds = Set<String>()
 
     init(
         remoteDataSource: CandlesRemoteDataSource,
@@ -33,6 +34,10 @@ final class CandlesRepositoryImpl: CandlesRepository {
     }
 
     func lightCandle(veteranId: String) async throws {
+        guard lightingIds.insert(veteranId).inserted else {
+            return
+        }
+        defer { lightingIds.remove(veteranId) }
         await migrateLocalDate(veteranId)
         let today = today()
         guard localDataSource.lastLitDate(veteranId: veteranId) != today else {

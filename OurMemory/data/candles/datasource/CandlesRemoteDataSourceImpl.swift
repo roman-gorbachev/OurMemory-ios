@@ -17,9 +17,20 @@ final class CandlesRemoteDataSourceImpl: CandlesRemoteDataSource {
     }
 
     func lightCandle(veteranId: String) async throws {
-        _ = try await root.child(DatabaseNodes.candles).child(veteranId).runTransactionBlock { currentData in
-            currentData.value = Self.candleCount(from: currentData.value) + 1
-            return TransactionResult.success(withValue: currentData)
+        let reference = root.child(DatabaseNodes.candles).child(veteranId)
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            reference.runTransactionBlock({ currentData in
+                currentData.value = Self.candleCount(from: currentData.value) + 1
+                return TransactionResult.success(withValue: currentData)
+            }, andCompletionBlock: { error, committed, _ in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else if committed {
+                    continuation.resume()
+                } else {
+                    continuation.resume(throwing: CancellationError())
+                }
+            }, withLocalEvents: false)
         }
     }
 

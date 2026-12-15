@@ -112,7 +112,14 @@ final class DetailsViewModel {
         case .audio(let audioAction):
             onAudioAction(audioAction)
         case .lightCandle:
-            if let canonicalId { Task { try? await candlesRepository.lightCandle(veteranId: canonicalId) } }
+            guard let canonicalId, candleState.beginLighting() else { return }
+            Task {
+                do {
+                    try await candlesRepository.lightCandle(veteranId: canonicalId)
+                } catch {
+                    candleState.isLighting = false
+                }
+            }
         case .notificationsAsked:
             settingsRepository.markNotificationsAsked()
         case .toggleFavorite:
@@ -136,7 +143,7 @@ final class DetailsViewModel {
         candlesRepository.candleStatePublisher(veteranId: id)
             .replaceError(with: CandleState())
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] in self?.candleState = $0 }
+            .sink { [weak self] in self?.candleState.receive($0) }
             .store(in: &cancellables)
         favoritesRepository.favoritesPublisher()
             .map { return $0.contains(id) }

@@ -30,13 +30,15 @@ struct CandleCard: View {
                     Image(systemName: "hand.tap")
                 }
                 .buttonStyle(.borderedProminent)
+                .disabled(candleState.isLighting)
+                .allowsHitTesting(!candleState.isLighting)
                 .buttonBorderShape(.circle)
                 .accessibilityLabel("light_a_candle")
             }
         }
         .cardBackground()
         .sensoryFeedback(.success, trigger: isLit)
-        .animation(.snappy, value: candleState)
+        .animation(.snappy, value: isLit)
     }
 }
 
