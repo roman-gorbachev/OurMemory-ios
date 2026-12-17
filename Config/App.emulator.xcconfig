@@ -1,2 +1,3 @@
 #include? "../Pods/Target Support Files/Pods-OurMemory/Pods-OurMemory.emulator.xcconfig"
 #include "Base.xcconfig"
+MAPKIT_API_KEY =

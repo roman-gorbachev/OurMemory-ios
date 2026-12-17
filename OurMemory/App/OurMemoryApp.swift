@@ -1,6 +1,8 @@
 import GoogleSignIn
 import SwiftUI
+#if !EMULATOR
 import YandexMapsMobile
+#endif
 
 @main
 struct OurMemoryApp: App {
@@ -28,6 +30,8 @@ struct OurMemoryApp: App {
             }
         }
         .onChange(of: scenePhase) { _, phase in
+            #if !EMULATOR
+            guard ProcessInfo.processInfo.environment["OURMEMORY_UNIT_TESTS"] != "1" else { return }
             switch phase {
             case .active:
                 YMKMapKit.sharedInstance().onStart()
@@ -36,6 +40,7 @@ struct OurMemoryApp: App {
             default:
                 break
             }
+            #endif
         }
     }
 }

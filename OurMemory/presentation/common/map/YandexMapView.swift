@@ -1,7 +1,9 @@
 import SwiftUI
+#if !EMULATOR
 import YandexMapsMobile
+#endif
 
-struct YandexMapView: UIViewRepresentable {
+struct YandexMapView {
     var content = MapContent()
     var camera: MapCamera?
     var locationRequest = 0
@@ -11,7 +13,27 @@ struct YandexMapView: UIViewRepresentable {
     var onStopTap: ((Int) -> Void)?
     var onMapTap: ((Double, Double) -> Void)?
     @Environment(\.colorScheme) private var colorScheme
+}
 
+#if EMULATOR
+extension YandexMapView: View {
+    var body: some View {
+        return ScrollView {
+            ForEach(content.markers, id: \.id) { marker in
+                Button { onMarkerTap?(marker.id) } label: {
+                    Label(marker.id, systemImage: "mappin")
+                }
+            }
+            ForEach(content.routeStops, id: \.index) { stop in
+                Button { onStopTap?(stop.index) } label: {
+                    Label(String(stop.number), systemImage: "flag")
+                }
+            }
+        }
+    }
+}
+#else
+extension YandexMapView: UIViewRepresentable {
     func makeUIView(context: Context) -> YMKMapView {
         let mapView = YMKMapView(frame: .zero, vulkanPreferred: Self.isSimulator) ?? YMKMapView()
         context.coordinator.attach(to: mapView)
@@ -40,3 +62,4 @@ struct YandexMapView: UIViewRepresentable {
         return YandexMapCoordinator()
     }
 }
+#endif

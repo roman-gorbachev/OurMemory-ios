@@ -1,3 +1,4 @@
+#if !EMULATOR
 import SwiftUI
 import UIKit
 import YandexMapsMobile
@@ -238,3 +239,4 @@ final class YandexMapCoordinator: NSObject, YMKClusterListener, YMKClusterTapLis
 
     func onObjectUpdated(with view: YMKUserLocationView, event: YMKObjectEvent) {}
 }
+#endif

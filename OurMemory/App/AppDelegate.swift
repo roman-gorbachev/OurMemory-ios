@@ -2,7 +2,9 @@ import FirebaseCore
 import FirebaseDatabase
 import UIKit
 import UserNotifications
+#if !EMULATOR
 import YandexMapsMobile
+#endif
 
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     private(set) var container: AppDIContainer?
@@ -11,18 +13,18 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
-        try? FileManager.default.removeItem(at: AudioFileCopier.directory)
-        YMKMapKit.setApiKey(AppConfig.mapKitApiKey)
-        YMKMapKit.sharedInstance().onStart()
-        UNUserNotificationCenter.current().delegate = self
         guard ProcessInfo.processInfo.environment["OURMEMORY_UNIT_TESTS"] != "1" else {
             return true
         }
+        try? FileManager.default.removeItem(at: AudioFileCopier.directory)
+        UNUserNotificationCenter.current().delegate = self
         #if EMULATOR
         FirebaseEmulatorSetup.configure()
         self.container = AppDIContainer()
         return true
         #else
+        YMKMapKit.setApiKey(AppConfig.mapKitApiKey)
+        YMKMapKit.sharedInstance().onStart()
         guard FirebaseEnvironment.hasConfiguration else { return true }
         AppCheckSetup.install()
         FirebaseApp.configure()
