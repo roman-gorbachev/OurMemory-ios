@@ -1,11 +1,18 @@
 """Run the portable XCTest subset with the installed macOS SDK."""
+import argparse
 import subprocess
 import tempfile
 from pathlib import Path
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--repeat", type=int, default=1)
+options = parser.parse_args()
+if options.repeat < 1:
+    parser.error("--repeat must be positive")
+
 root = Path(__file__).resolve().parents[1]
 sources = """
-AccountIndexDataSource AdminSession Anniversary AnniversaryCenter AnniversaryKind
+SharedContentCounter ShallowCount AccountIndexDataSource AdminSession Anniversary AnniversaryCenter AnniversaryKind
 AppLanguage AppSettings ApprovalUpdates AudioFileCopier AuthDataSource AuthRepository
 AuthRepositoryImpl AuthUser CachedLoader CandleState CandlesLocalDataSource CandlesRemoteDataSource
 CandlesRepository CandlesRepositoryImpl Coordinates DatabaseNodes DraftMediaStore
@@ -29,7 +36,7 @@ FakeModerationDataSource FakeVeteransRepository FakeAccountIndexDataSource FakeA
 FakeFeedbackDataSource Publisher+FirstValue
 """.split()
 tests = """
-ApprovalUpdatesTests AuditRegressionTests AuditSessionTests AuditStorageTests AuthRepositoryImplTests
+ContentCountTests ApprovalUpdatesTests AuditRegressionTests AuditSessionTests AuditStorageTests AuthRepositoryImplTests
 CandlesRepositoryImplTests DraftMediaTests EditVersionTests FeedbackRepositoryImplTests
 IsoDateTests ModerationRepositoryImplTests PendingReviewsTests ProfanityDetectorTests
 ReminderAuditTests RewardsParserTests ScaledSizeTests SettingsRepositoryImplTests
@@ -56,4 +63,5 @@ with tempfile.TemporaryDirectory() as work:
                     "-I", libraries, "-L", libraries, "-F", frameworks,
                     "-Xlinker", "-rpath", "-Xlinker", libraries, "-Xlinker", "-rpath", "-Xlinker", frameworks,
                     str(main), "-o", str(executable)], check=True)
-    subprocess.run([executable], check=True)
+    for _ in range(options.repeat):
+        subprocess.run([executable], check=True)

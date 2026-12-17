@@ -5,35 +5,26 @@ import Foundation
 
 final class ContentCountsRepository {
     private let root: DatabaseReference
-    private static let success = 200
-    private var pending: [String: Task<Int, Error>] = [:]
+    private let counter: SharedContentCounter
 
     init(root: DatabaseReference) {
         self.root = root
-    }
-
-    func count(_ node: String) async throws -> Int {
-        if let task = pending[node] { return try await task.value }
-        let task = Task { [root] in
+        counter = SharedContentCounter { node in
             let reference = root.child(node)
             #if EMULATOR
             return Int(try await reference.getData().childrenCount)
             #else
-            guard let url = URL(string: reference.url + ".json?shallow=true"), url.scheme == "https" else {
-                throw URLError(.badURL)
-            }
-            var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
-            let token = try await AppCheck.appCheck().token(forcingRefresh: false)
-            request.setValue(token.token, forHTTPHeaderField: "X-Firebase-AppCheck")
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard (response as? HTTPURLResponse)?.statusCode == Self.success else { throw URLError(.badServerResponse) }
-            let keys = try JSONDecoder().decode([String: Bool]?.self, from: data)
-            return keys?.count ?? 0
+            return try await ShallowCount.fetch(
+                reference.url,
+                token: { return try await AppCheck.appCheck().token(forcingRefresh: false).token },
+                send: { return try await URLSession.shared.data(for: $0) }
+            )
             #endif
         }
-        pending[node] = task
-        defer { pending[node] = nil }
-        return try await task.value
+    }
+
+    func count(_ node: String) async throws -> Int {
+        return try await counter.count(node)
     }
 
     func queue(_ node: String, status: String) -> AnyPublisher<Int?, Never> {
