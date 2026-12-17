@@ -15,13 +15,16 @@ final class CachedLoader<Value> {
     func value() async throws -> Value {
         if let expiry, now() >= expiry { invalidate() }
         if let task {
-            return try await task.value
+            let value = try await task.value
+            guard self.task == task else { throw CancellationError() }
+            return value
         }
-        let newTask = Task { return try await load() }
+        let newTask = Task { [load] in return try await load() }
         task = newTask
         do {
             let value = try await newTask.value
-            if task == newTask { expiry = now().advanced(by: lifetime) }
+            guard task == newTask else { throw CancellationError() }
+            expiry = now().advanced(by: lifetime)
             return value
         } catch {
             if task == newTask {
@@ -32,6 +35,7 @@ final class CachedLoader<Value> {
     }
 
     func invalidate() {
+        task?.cancel()
         expiry = nil
         task = nil
     }

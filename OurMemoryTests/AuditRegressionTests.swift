@@ -42,6 +42,41 @@ final class AuditRegressionTests: XCTestCase {
     }
 
     @MainActor
+    func testInvalidationDiscardsLateValue() async throws {
+        var pending: CheckedContinuation<Int, Never>?
+        var calls = 0
+        let loader = CachedLoader {
+            calls += 1
+            if calls == 1 {
+                return await withCheckedContinuation { pending = $0 }
+            }
+            return 2
+        }
+        let first = Task { return try await loader.value() }
+        while pending == nil { await Task.yield() }
+        loader.invalidate()
+        let current = try await loader.value()
+        pending?.resume(returning: 1)
+        do {
+            _ = try await first.value
+            XCTFail()
+        } catch is CancellationError {}
+        let cached = try await loader.value()
+        XCTAssertEqual(current, 2)
+        XCTAssertEqual(cached, 2)
+        XCTAssertEqual(calls, 2)
+    }
+
+    func testCompletedCacheReleasesLoader() async throws {
+        weak var reference: CachedLoader<Int>?
+        do {
+            let loader = CachedLoader { return 1 }
+            reference = loader
+            _ = try await loader.value()
+        }
+        XCTAssertNil(reference)
+    }
+
     func testCacheExpires() async throws {
         var instant = ContinuousClock.now
         var loads = 0

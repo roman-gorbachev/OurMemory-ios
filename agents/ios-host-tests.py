@@ -6,6 +6,7 @@ from pathlib import Path
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--repeat", type=int, default=1)
+parser.add_argument("--language", choices=["ru", "en"])
 options = parser.parse_args()
 if options.repeat < 1:
     parser.error("--repeat must be positive")
@@ -63,5 +64,6 @@ with tempfile.TemporaryDirectory() as work:
                     "-I", libraries, "-L", libraries, "-F", frameworks,
                     "-Xlinker", "-rpath", "-Xlinker", libraries, "-Xlinker", "-rpath", "-Xlinker", frameworks,
                     str(main), "-o", str(executable)], check=True)
+    args = ["-AppleLanguages", f"({options.language})"] if options.language else []
     for _ in range(options.repeat):
-        subprocess.run([executable], check=True)
+        subprocess.run([executable, *args], check=True)
