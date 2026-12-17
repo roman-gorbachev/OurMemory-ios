@@ -50,10 +50,10 @@ The `.xcodeproj` and `.xcworkspace` are generated (XcodeGen + CocoaPods) and git
 xcodegen generate && pod install        # after cloning, adding/removing files, or changing project.yml / Podfile
 
 xcodebuild -workspace OurMemory.xcworkspace -scheme OurMemory \
-  -destination 'platform=iOS Simulator,name=iPhone Duo' build
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
 
 xcodebuild -workspace OurMemory.xcworkspace -scheme OurMemory \
-  -destination 'platform=iOS Simulator,name=iPhone Duo' test
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test
 ```
 
 Run Firebase SDK contracts with `python3 agents/ios-emulator.py --sdk` on the isolated OurMemoryEmulator scheme.
@@ -68,7 +68,7 @@ The NSFW model is rebuilt with `uv run --python 3.11 --with-requirements tools/n
 
 - `Config/Secrets.xcconfig` (git-ignored, template `Config/Secrets.example.xcconfig`) defines `MAPKIT_API_KEY` and `DEVELOPMENT_TEAM`. `Config/Base.xcconfig` includes it; the per-target `App.*.xcconfig` / `Tests.*.xcconfig` include the Pods config first. Values reach runtime through `OurMemory/App/Info.plist` (`$(KEY)`) and `enum AppConfig` via `Bundle.main.object(forInfoDictionaryKey:)`. Adding a value takes three edits: the xcconfig, `Info.plist`, and an `AppConfig` accessor.
 - `OurMemory/Resources/GoogleService-Info.plist` is committed: it is the Firebase config of the iOS app `com.gorman.ourmemory` in `chatroom-85fb8`. The bundle id in `project.yml` must match it, or Google Sign-In fails.
-- The Google Sign-In URL scheme is not written by hand: the post-build script "Register Google Sign-In URL scheme" in `project.yml` copies `REVERSED_CLIENT_ID` from the plist into the built `Info.plist`. `GoogleSignInLauncher` refuses to call the SDK when the scheme is missing, because GoogleSignIn throws an exception in that case.
+- The pre-build script "Prepare app Info.plist" in `project.yml` copies `REVERSED_CLIENT_ID` into a derived input plist before Xcode processes it. Emulator keeps the original template without the scheme. `GoogleSignInLauncher` refuses to call the SDK when the scheme is missing, because GoogleSignIn throws an exception in that case.
 - Universal links (`applinks:chatroom-85fb8.web.app`, path `/veteran/*`) need `apple-app-site-association` with `<TEAMID>.com.gorman.ourmemory`, served from the Android repo's `firebase/public/.well-known/`.
 
 ## Architecture
