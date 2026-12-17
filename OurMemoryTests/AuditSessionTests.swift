@@ -11,17 +11,29 @@ final class AuditSessionTests: XCTestCase {
         var replies = PassthroughSubject<[FeedbackDto], Error>()
         var imports: [String: Set<String>] = [:]
         var observers = 0
+        var conflict = false
+        var exitDenied = false
 
         func accountPublisher() -> AnyPublisher<VisitorAccount?, Never> { return account.eraseToAnyPublisher() }
         func currentAccount() -> VisitorAccount? { return account.value }
-        func signOut() throws { account.send(nil) }
+        func signOut() throws {
+            if exitDenied { throw CocoaError(.fileWriteNoPermission) }
+            account.send(nil)
+        }
 
         func signInWithGoogle(idToken: String, accessToken: String) async throws -> VisitorAccount? {
+            if conflict { throw CancellationError() }
             account.send(VisitorAccount(uid: "a"))
             return account.value
         }
 
-        func confirmSwitch(_ accept: Bool) async -> VisitorAccount? { return nil }
+        func confirmSwitch(_ accept: Bool) async -> VisitorAccount? {
+            guard conflict else { return nil }
+            conflict = false
+            guard accept else { return nil }
+            account.send(VisitorAccount(uid: "a"))
+            return account.value
+        }
 
         func favoritesPublisher(uid: String) -> AnyPublisher<Set<String>, Error> {
             return (uid == "a" ? a : b).eraseToAnyPublisher()
@@ -96,6 +108,30 @@ final class AuditSessionTests: XCTestCase {
         XCTAssertTrue(source.imports.isEmpty)
         try await repo.importFavorites(["1", "2"], uid: "a")
         XCTAssertEqual(source.imports["a"], ["1"])
+    }
+
+    func testGuestConflictCancellationConfirmationAndDeniedExit() async throws {
+        let source = Session()
+        let local = FavoritesLocalDataSourceImpl(preferences: try preferences())
+        local.set(veteranId: "1", isFavorite: true)
+        let repo = VisitorAccountRepositoryImpl(accountDataSource: source, favoritesLocalDataSource: local, favoritesRemoteDataSource: source)
+        for accept in [false, true] {
+            source.conflict = true
+            let result = await repo.signInWithGoogle(idToken: "demo", accessToken: "demo")
+            XCTAssertEqual(result, .confirmationRequired)
+            XCTAssertNil(source.currentAccount())
+            let switched = await repo.confirmSwitch(accept)
+            XCTAssertEqual(switched, accept)
+            XCTAssertEqual(source.currentAccount()?.uid, accept ? "a" : nil)
+            XCTAssertTrue(source.imports.isEmpty)
+            XCTAssertEqual(local.favorites(), ["1"])
+        }
+        source.exitDenied = true
+        XCTAssertThrowsError(try repo.signOut())
+        XCTAssertEqual(source.currentAccount()?.uid, "a")
+        source.exitDenied = false
+        try repo.signOut()
+        XCTAssertNil(source.currentAccount())
     }
 
     func testRetryResumesExistingSubscription() throws {

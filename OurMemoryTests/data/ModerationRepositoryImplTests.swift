@@ -56,3 +56,66 @@ final class ModerationRepositoryImplTests: XCTestCase {
         XCTAssertEqual(urls, ["https://storage/a.jpg", "https://storage/b.jpg"])
     }
 }
+
+#if os(iOS)
+@MainActor
+extension ModerationRepositoryImplTests {
+    private final class DelayedAnalysis: SubmissionAnalysisRepository {
+        var started = false
+        var cancelled = false
+
+        func analyze(_ input: SubmissionAnalysisInput) async throws -> SubmissionAnalysis {
+            started = true
+            do {
+                try await Task.sleep(for: .seconds(30))
+            } catch {
+                cancelled = Task.isCancelled
+                throw error
+            }
+            throw URLError(.timedOut)
+        }
+    }
+
+    private func waitFor(_ condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while !condition() {
+            if ContinuousClock.now >= deadline { throw URLError(.timedOut) }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    func testReviewCancelsAnalysisRetriesPhotosAndRejectsChangedOwner() async throws {
+        let item = SubmissionDto(id: "a", veteranId: "1", text: "original", photoPaths: ["a", "b"], status: SubmissionStatusValues.pending)
+        let source = FakeModerationDataSource(items: [item])
+        source.unavailable = ["b"]
+        let veterans = FakeVeteransRepository()
+        let analysis = DelayedAnalysis()
+        let model = SubmissionReviewViewModel(
+            submissionId: item.id,
+            moderationRepository: ModerationRepositoryImpl(dataSource: source, veteransRepository: veterans),
+            veteransRepository: veterans,
+            analysisRepository: analysis
+        )
+        let task = Task { await model.load() }
+        defer { task.cancel() }
+        try await waitFor {
+            guard case .success(let data) = model.submissionReviewUiState else { return false }
+            return data.photos.count == item.photoPaths.count && data.photos.last?.url == ""
+        }
+        model.onAction(.analyze)
+        try await waitFor { return analysis.started }
+        model.onAction(.textChanged("updated"))
+        try await waitFor { return analysis.cancelled }
+        source.unavailable.removeAll()
+        model.onAction(.retryPhotos)
+        try await waitFor {
+            guard case .success(let data) = model.submissionReviewUiState else { return false }
+            return data.photos.last?.url == "https://storage/b" && data.text == "updated" && !data.isAnalyzing && data.analysis == nil
+        }
+        source.reviewerUid = "other"
+        model.onAction(.approve)
+        guard case .error = model.submissionReviewUiState else { return XCTFail() }
+        XCTAssertTrue(source.approvals.isEmpty)
+    }
+}
+#endif

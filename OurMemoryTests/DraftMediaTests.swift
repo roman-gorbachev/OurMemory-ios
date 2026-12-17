@@ -48,7 +48,9 @@ final class DraftMediaTests: XCTestCase {
         XCTAssertEqual(uploads.count, 2)
     }
 
-    func testRemovingAudioDoesNotRemoveOriginal() throws {
+    func testRemovingAudioDoesNotRemoveOriginal() throws { try checkAudioRemoval() }
+
+    private func checkAudioRemoval() throws {
         let original = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try Data([1]).write(to: original)
         defer { try? FileManager.default.removeItem(at: original) }
@@ -60,3 +62,35 @@ final class DraftMediaTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: original.path))
     }
 }
+
+#if os(iOS)
+extension DraftMediaTests {
+    private static let cycles = 2
+    private static let switches = 20
+    private static let cancellations = 10
+
+    func testPlayerAndDraftReleaseAcrossRepeatedCycles() throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "veteran_bio_10", withExtension: "mp3"))
+        for _ in 0..<Self.cycles {
+            weak var released: AudioPlayer?
+            autoreleasepool {
+                let player = AudioPlayer()
+                released = player
+                let repository = AudioRepository(player: player)
+                for index in 0..<Self.switches {
+                    let id = String(index)
+                    repository.play(AudioItem(id: id, url: url, title: id))
+                    repository.pause()
+                    XCTAssertEqual(player.state.currentAudio?.id, id)
+                    repository.release()
+                    XCTAssertNil(player.state.currentAudio)
+                }
+            }
+            XCTAssertNil(released)
+            for _ in 0..<Self.cancellations {
+                try checkAudioRemoval()
+            }
+        }
+    }
+}
+#endif

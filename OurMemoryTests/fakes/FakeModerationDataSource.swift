@@ -5,6 +5,7 @@ import Foundation
 final class FakeModerationDataSource: ModerationDataSource {
     private static let storageUrlPrefix = "https://storage/"
 
+    var reviewerUid: String? = "admin"
     var unavailable = Set<String>()
     let items: CurrentValueSubject<[SubmissionDto], Error>
     private(set) var approvals: [SubmissionApproval] = []
