@@ -6,7 +6,6 @@ nonisolated enum ApprovalUpdates {
     static func updates(
         for approval: SubmissionApproval,
         currentInfo: [String],
-        reviewer: String,
         reviewedAt: Any
     ) -> [String: Any] {
         let submissionPath = "\(DatabaseNodes.submissions)/\(approval.submission.id)"
@@ -19,7 +18,7 @@ nonisolated enum ApprovalUpdates {
         return [
             "\(veteranPath)/\(veteransInfoField)": newInfo,
             "\(submissionPath)/status": SubmissionStatusValues.approved,
-            "\(submissionPath)/reviewedBy": reviewer,
+            "\(submissionPath)/reviewedBy": "",
             "\(submissionPath)/reviewedAt": reviewedAt,
             "\(submissionPath)/reply": approval.reply.trimmingCharacters(in: .whitespacesAndNewlines)
         ]

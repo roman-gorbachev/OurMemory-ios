@@ -79,6 +79,7 @@ final class DetailsViewModel {
                 detailsUiState = .error
                 return
             }
+            try Task.checkCancellation()
             canonicalId = id
             observeVeteranState(id: id)
             let links = veteran.veteransInfo.filter { return VeteranInfoFormat.isMedia($0) }
@@ -110,6 +111,7 @@ final class DetailsViewModel {
                 biographyLinks: biographyLinks
             ))
         } catch {
+            if Task.isCancelled { return }
             detailsUiState = .error
         }
     }
@@ -149,6 +151,7 @@ final class DetailsViewModel {
     private func observeVeteranState(id: String) {
         veteranSubscriptions.removeAll()
         candlesRepository.candleStatePublisher(veteranId: id)
+            .retry(1)
             .replaceError(with: CandleState())
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.candleState.receive($0) }

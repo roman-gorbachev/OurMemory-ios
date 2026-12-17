@@ -1,8 +1,8 @@
+import Combine
 import FirebaseDatabase
 import Foundation
-import Combine
 
-final class VeteranEditorialDataSource {
+final class VeteranEditorialDataSource: VeteranAliasSource {
     private static let notes = "VeteranAdminNotes"
     private static let biographyLinks = "VeteranBiographyLinks"
     private static let maxId: Int64 = 9_007_199_254_740_991

@@ -11,10 +11,11 @@ final class SubmissionReviewViewModel {
     @ObservationIgnored private let analysisRepository: SubmissionAnalysisRepository
     @ObservationIgnored private var submission: Submission?
     @ObservationIgnored private var veteranName = ""
+    @ObservationIgnored private var photoTask: Task<Void, Never>?
     @ObservationIgnored private var photoUrls: [String] = []
     @ObservationIgnored private var editedText: String?
     @ObservationIgnored private var reply: String?
-    @ObservationIgnored private var deselectedUrls = Set<Int>()
+    @ObservationIgnored private var deselectedIndices = Set<Int>()
     @ObservationIgnored private var isProcessing = false
     @ObservationIgnored private var failure: ReviewFailure?
     @ObservationIgnored private var isFinished = false
@@ -36,23 +37,33 @@ final class SubmissionReviewViewModel {
     }
 
     func load() async {
+        defer { photoTask?.cancel() }
         do {
             for try await loaded in moderationRepository.submissionPublisher(id: submissionId).values {
                 guard let loaded, reviewerUid != nil, reviewerUid == moderationRepository.reviewerUid else {
+                    submission = nil
+                    photoTask?.cancel()
                     submissionReviewUiState = .error
                     return
                 }
                 let changed = submission?.photoPaths != loaded.photoPaths
                 submission = loaded
                 if changed {
-                    deselectedUrls.removeAll()
+                    deselectedIndices.removeAll()
                     photoUrls = []
                 }
-                if veteranName.isEmpty {
-                    veteranName = (try? await moderationRepository.veteranName(id: loaded.veteranId)) ?? loaded.veteranId
-                }
+                if veteranName.isEmpty { veteranName = loaded.veteranId }
                 rebuild()
-                if changed { await reloadPhotos() }
+                if changed || photoUrls.count != loaded.photoPaths.count {
+                    photoTask?.cancel()
+                    photoTask = Task { [weak self] in
+                        guard let self else { return }
+                        let name = try? await moderationRepository.veteranName(id: loaded.veteranId)
+                        guard !Task.isCancelled else { return }
+                        veteranName = name ?? loaded.veteranId
+                        await reloadPhotos()
+                    }
+                }
             }
         } catch {
             if !Task.isCancelled { submissionReviewUiState = .error }
@@ -63,7 +74,7 @@ final class SubmissionReviewViewModel {
         guard let paths = submission?.photoPaths else { return }
         do {
             let urls = try await moderationRepository.resolvePhotoUrls(paths)
-            guard submission?.photoPaths == paths else { return }
+            guard !Task.isCancelled, submission?.photoPaths == paths else { return }
             photoUrls = urls
             rebuild()
         } catch {
@@ -73,7 +84,7 @@ final class SubmissionReviewViewModel {
 
     private var selectedPhotos: [String] {
         return photoUrls.enumerated().compactMap { index, url in
-            return url.isEmpty || deselectedUrls.contains(index) ? nil : url
+            return url.isEmpty || deselectedIndices.contains(index) ? nil : url
         }
     }
 
@@ -85,11 +96,11 @@ final class SubmissionReviewViewModel {
             reply = text
         case .retryPhotos:
             Task { await reloadPhotos() }
-        case .photoToggled(let url):
-            if deselectedUrls.contains(url) {
-                deselectedUrls.remove(url)
+        case .photoToggled(let index):
+            if deselectedIndices.contains(index) {
+                deselectedIndices.remove(index)
             } else {
-                deselectedUrls.insert(url)
+                deselectedIndices.insert(index)
             }
         case .approve:
             approve()
@@ -200,9 +211,10 @@ final class SubmissionReviewViewModel {
             date: DisplayDate.text(fromMilliseconds: submission.createdAt),
             text: editedText ?? submission.text,
             reply: reply ?? submission.reply,
-            photos: photoUrls.enumerated().map { index, url in return ReviewPhotoUi(id: index, url: url, isSelected: !url.isEmpty && !deselectedUrls.contains(index)) },
+            photos: photoUrls.enumerated().map { index, url in return ReviewPhotoUi(id: index, url: url, isSelected: !url.isEmpty && !deselectedIndices.contains(index)) },
             status: submission.status,
             isProcessing: isProcessing,
+            loadingPhotos: photoUrls.count != submission.photoPaths.count,
             failure: failure,
             isFinished: isFinished,
             analysis: analysis,

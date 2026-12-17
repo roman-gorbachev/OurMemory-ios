@@ -13,7 +13,8 @@ final class EditSession {
     private var unsafeCollections = Set<String>()
 
     func verifyOwner() throws {
-        guard let owner, owner == currentUid() else {
+        try Task.checkCancellation()
+        guard !departed, let owner, owner == currentUid() else {
             throw CocoaError(.fileWriteNoPermission)
         }
     }
@@ -23,6 +24,7 @@ final class EditSession {
     private var version = 0
     private var original: Fields = [:]
     private var initial: Fields = [:]
+    private var departed = false
     private var choice: CheckedContinuation<Bool?, Never>?
     private(set) var conflict: (original: String, local: String, remote: String)?
 
@@ -30,6 +32,15 @@ final class EditSession {
         self.currentUid = currentUid
         owner = currentUid()
         self.root = root
+    }
+
+    func close() {
+        departed = true
+        choose(nil)
+    }
+
+    func resume() {
+        departed = false
     }
 
     func choose(_ local: Bool?) {
@@ -49,7 +60,7 @@ final class EditSession {
         func flatten(_ input: Fields, prefix: String) {
             for (name, value) in input {
                 let key = prefix + name
-                if let children = value as? Fields {
+                if let children = value as? Fields, name != "veteransInfo", name != "stops" {
                     flatten(children, prefix: key + "/")
                 } else if !(value is NSNull) && (value as? [Any])?.isEmpty != true {
                     result[key] = value
@@ -79,6 +90,7 @@ final class EditSession {
 
     func open<T: Decodable>(_ key: String, type: T.Type, veteranId: String? = nil) async throws -> (T, VeteranEditorial?) {
         guard key.components(separatedBy: "/").allSatisfy(FirebaseKeyValidator.isValid) else { throw CocoaError(.coderReadCorrupt) }
+        try verifyOwner()
         let (before, data, metadata) = try await read(key, veteranId: veteranId)
         let id = veteranId ?? key.components(separatedBy: "/").last
         guard let value = data.value, data.childSnapshot(forPath: "id").value as? String == id else {
@@ -136,14 +148,24 @@ final class EditSession {
                 func describe(_ values: Fields) -> String {
                     return keys.map { return "\($0): \(values[$0] ?? "-")" }.joined(separator: "\n")
                 }
-                let useLocal: Bool? = await withCheckedContinuation { continuation in
-                    choice = continuation
-                    conflict = (describe(original), describe(local), describe(latest))
+                try verifyOwner()
+                let useLocal: Bool? = await withTaskCancellationHandler {
+                    return await withCheckedContinuation { continuation in
+                        choice = continuation
+                        conflict = (describe(original), describe(local), describe(latest))
+                    }
+                } onCancel: {
+                    Task { @MainActor [weak self] in self?.choose(nil) }
                 }
                 guard let useLocal else { throw CancellationError() }
                 if !useLocal { continue }
             }
-            for key in keys where !equal(local[key], latest[key]) { result[key] = local[key] ?? NSNull() }
+            for key in keys where !equal(local[key], latest[key]) {
+                if key.hasSuffix("veteransInfo"), let existing = latest[key], !(existing is [String]) {
+                    throw CocoaError(.coderReadCorrupt)
+                }
+                result[key] = local[key] ?? NSNull()
+            }
         }
         return result
     }
@@ -183,6 +205,7 @@ final class EditSession {
         guard key.components(separatedBy: "/").allSatisfy(FirebaseKeyValidator.isValid), path == nil || path == key else {
             throw CocoaError(.fileWriteUnknown)
         }
+        try verifyOwner()
         let encoded = try Database.Encoder().encode(model)
         guard let id = (encoded as? Fields)?["id"] as? String, FirebaseKeyValidator.isValid(id),
               key.components(separatedBy: "/").last == (key.hasPrefix("Veterans/") ? VeteranKeys.forId(id) : id) else {

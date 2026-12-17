@@ -29,7 +29,7 @@ struct AdminVeteransRoute: View {
                     }
                 }
             }
-            .onAppear { Task { await viewModel.load() } }
+            .task { await viewModel.load() }
             .alert("veteran_color_error", isPresented: $viewModel.colorError) {
                 Button("cancel", role: .cancel) {}
             }

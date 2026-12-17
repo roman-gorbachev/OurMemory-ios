@@ -2,7 +2,7 @@ import Combine
 import Foundation
 
 final class CandlesRepositoryImpl: CandlesRepository {
-    private let editorial: VeteranEditorialDataSource?
+    private let editorial: VeteranAliasSource?
     private let remoteDataSource: CandlesRemoteDataSource
     private let localDataSource: CandlesLocalDataSource
     private let calendar: Calendar
@@ -14,7 +14,7 @@ final class CandlesRepositoryImpl: CandlesRepository {
         localDataSource: CandlesLocalDataSource,
         calendar: Calendar,
         now: @escaping () -> Date,
-        editorial: VeteranEditorialDataSource? = nil
+        editorial: VeteranAliasSource? = nil
     ) {
         self.editorial = editorial
         self.remoteDataSource = remoteDataSource

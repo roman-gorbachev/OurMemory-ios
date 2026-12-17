@@ -5,7 +5,10 @@ import Foundation
 final class FavoritesRemoteDataSourceImpl: FavoritesRemoteDataSource {
     private let root: DatabaseReference
 
-    init(root: DatabaseReference) {
+    private let editorial: VeteranAliasSource
+
+    init(root: DatabaseReference, editorial: VeteranAliasSource) {
+        self.editorial = editorial
         self.root = root
     }
 
@@ -17,6 +20,7 @@ final class FavoritesRemoteDataSourceImpl: FavoritesRemoteDataSource {
     }
 
     func set(uid: String, veteranId: String, isFavorite: Bool) async throws {
+        guard FirebaseKeyValidator.isValid(veteranId) else { throw CocoaError(.coderReadCorrupt) }
         let reference = favorites(uid: uid).child(veteranId)
         if isFavorite {
             try await reference.setValue(true)
@@ -30,8 +34,9 @@ final class FavoritesRemoteDataSourceImpl: FavoritesRemoteDataSource {
             return
         }
         let aliases = veteranIds.allSatisfy { return Int($0) != nil }
-            ? [:] : try await VeteranEditorialDataSource(root: root).aliases()
+            ? [:] : try await editorial.aliases()
         let canonical = Set(veteranIds.map { return aliases[$0] ?? $0 })
+        guard canonical.allSatisfy(FirebaseKeyValidator.isValid) else { throw CocoaError(.coderReadCorrupt) }
         let values = Dictionary(uniqueKeysWithValues: canonical.map { return ($0, true) })
         try await favorites(uid: uid).updateChildValues(values)
     }

@@ -34,7 +34,9 @@ final class AdminVeteransViewModel {
                     self?.rebuild()
                 })
             }
-            veterans = try await veteransRepository.allVeterans()
+            let latest = try await veteransRepository.allVeterans()
+            guard !Task.isCancelled else { return }
+            veterans = latest
             rebuild()
         } catch {
             adminVeteransUiState = .error

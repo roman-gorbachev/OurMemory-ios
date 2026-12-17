@@ -56,6 +56,7 @@ targets:
           PRODUCT_BUNDLE_IDENTIFIER: com.gorman.ourmemory.emulator
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) DEBUG EMULATOR
           EXCLUDED_SOURCE_FILE_NAMES: GoogleService-Info.plist
+          SKIP_INSTALL: YES
         Release:
           CODE_SIGN_ENTITLEMENTS: Config/Release.entitlements
     postBuildScripts:
@@ -122,3 +123,15 @@ schemes:
         OurMemory: all
     run:
       config: Emulator
+    profile:
+      config: Emulator
+    analyze:
+      config: Emulator
+    archive:
+      config: Emulator
+    test:
+      config: Emulator
+      environmentVariables:
+        OURMEMORY_UNIT_TESTS: "1"
+      targets:
+        - OurMemoryTests

@@ -1,5 +1,6 @@
 import Combine
 import FirebaseAuth
+import FirebaseDatabase
 import Foundation
 
 final class GoogleAccountDataSourceImpl: GoogleAccountDataSource {
@@ -9,7 +10,10 @@ final class GoogleAccountDataSourceImpl: GoogleAccountDataSource {
     private let auth: Auth
     private let accountVersion = CurrentValueSubject<Int, Never>(0)
 
-    init(auth: Auth) {
+    private let root: DatabaseReference
+
+    init(auth: Auth, root: DatabaseReference) {
+        self.root = root
         self.auth = auth
     }
 
@@ -39,8 +43,11 @@ final class GoogleAccountDataSourceImpl: GoogleAccountDataSource {
         } catch let error as NSError where error.code == AuthErrorCode.credentialAlreadyInUse.rawValue {
             let updated = error.userInfo[AuthErrorUserInfoUpdatedCredentialKey] as? AuthCredential ?? credential
             guard let previous, previous.isAnonymous, previous.uid == auth.currentUser?.uid else { return nil }
+            let hasRecords = (try? await hasGuestRecords(previous.uid)) ?? true
+            guard auth.currentUser?.uid == previous.uid, auth.currentUser?.isAnonymous == true else { return nil }
             pending = (previous.uid, updated)
-            throw CancellationError()
+            if hasRecords { throw CancellationError() }
+            return await confirmSwitch(true)
         } catch {
             user = nil
         }
@@ -48,6 +55,17 @@ final class GoogleAccountDataSourceImpl: GoogleAccountDataSource {
         accountVersion.send(accountVersion.value + 1)
         return user.flatMap { return visitorAccount(from: $0) }
     }
+
+    private func hasGuestRecords(_ uid: String) async throws -> Bool {
+        for node in [DatabaseNodes.submissions, DatabaseNodes.feedback] {
+            let records = try await root.child(node).queryOrdered(byChild: "authorUid")
+                .queryEqual(toValue: uid).queryLimited(toFirst: Self.sampleSize).getData()
+            if records.exists() { return true }
+        }
+        return false
+    }
+
+    private static let sampleSize: UInt = 1
 
     func confirmSwitch(_ accept: Bool) async -> VisitorAccount? {
         let request = pending

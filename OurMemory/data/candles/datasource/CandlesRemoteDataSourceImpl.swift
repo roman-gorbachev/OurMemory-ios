@@ -20,6 +20,10 @@ final class CandlesRemoteDataSourceImpl: CandlesRemoteDataSource {
         let reference = root.child(DatabaseNodes.candles).child(veteranId)
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             reference.runTransactionBlock({ currentData in
+                if let raw = currentData.value, !(raw is NSNull) {
+                    guard let number = raw as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+                          Int64(exactly: number.doubleValue) != nil else { return TransactionResult.abort() }
+                }
                 let count = Self.candleCount(from: currentData.value)
                 guard count >= 0, count < Int64.max else { return TransactionResult.abort() }
                 currentData.value = count + 1

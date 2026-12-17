@@ -5,6 +5,7 @@ import Foundation
 final class MoreViewModel {
     private(set) var moreUiData = MoreUiData()
 
+    @ObservationIgnored private let veteransRepository: VeteransRepository
     @ObservationIgnored private let settingsRepository: SettingsRepository
     @ObservationIgnored private let reminderScheduler: ReminderScheduler
     @ObservationIgnored private let visitorAccountRepository: VisitorAccountRepository
@@ -12,11 +13,13 @@ final class MoreViewModel {
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
 
     init(
+        veteransRepository: VeteransRepository,
         settingsRepository: SettingsRepository,
         reminderScheduler: ReminderScheduler,
         visitorAccountRepository: VisitorAccountRepository,
         myRequestsRepository: MyRequestsRepository
     ) {
+        self.veteransRepository = veteransRepository
         self.settingsRepository = settingsRepository
         self.reminderScheduler = reminderScheduler
         self.visitorAccountRepository = visitorAccountRepository
@@ -27,11 +30,18 @@ final class MoreViewModel {
     var exitFailed = false
     var importFailed = false
     var options = Set<String>()
+    private(set) var names: [String: String] = [:]
     private var importUid: String?
 
     func prepareImport() {
         importUid = moreUiData.account?.uid
         options = visitorAccountRepository.importOptions()
+    }
+
+    func loadNames() async {
+        guard !options.isEmpty else { return }
+        let veterans = (try? await veteransRepository.allVeterans()) ?? []
+        names = Dictionary(veterans.map { return ($0.id, $0.name) }) { first, _ in return first }
     }
 
     func importSelected(_ ids: Set<String>) async {

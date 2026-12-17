@@ -16,6 +16,7 @@ final class AuthRepositoryImpl: AuthRepository {
         return dataSource.userPublisher()
             .map { [weak self] user -> AnyPublisher<AdminSession, Never> in
                 guard let user, !user.isAnonymous else {
+                    self?.accountIndex.resetRegistration()
                     return Just(AdminSession()).eraseToAnyPublisher()
                 }
                 self?.registerAccount(user)

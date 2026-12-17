@@ -61,12 +61,17 @@ struct MoreRoute: View {
                 }
             }
         }
+        .onChange(of: viewModel.moreUiData.account?.uid) { _, _ in
+            importing = false
+            selected.removeAll()
+        }
         .sheet(isPresented: $importing) {
             NavigationStack {
                 List(viewModel.options.sorted(), id: \.self, selection: $selected) { id in
-                    Text(verbatim: id)
+                    Text(verbatim: viewModel.names[id] ?? id)
                 }
                 .environment(\.editMode, .constant(.active))
+                .task { await viewModel.loadNames() }
                 .navigationTitle("import_favorites")
                 .toolbar {
                     Button("import_favorites") {

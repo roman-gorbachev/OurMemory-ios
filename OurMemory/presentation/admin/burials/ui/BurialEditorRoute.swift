@@ -23,7 +23,8 @@ struct BurialEditorRoute: View {
             )) {
                 if let edits = viewModel.edits { EditConflictView(session: edits) }
             }
-            .onDisappear { viewModel.edits?.choose(nil) }
+            .onAppear { viewModel.edits?.resume() }
+            .onDisappear { viewModel.edits?.close() }
     }
 
     private var isNew: Bool {

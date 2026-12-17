@@ -8,7 +8,10 @@ nonisolated enum ReminderNotifications {
 
     static func isAuthorized(_ center: UNUserNotificationCenter) async -> Bool {
         let status = await center.notificationSettings().authorizationStatus
-        return status == .authorized || status == .provisional || status == .ephemeral
+        #if os(iOS)
+        if status == .ephemeral { return true }
+        #endif
+        return status == .authorized || status == .provisional
     }
 
     static func requestAuthorization() async -> Bool {

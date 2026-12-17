@@ -14,6 +14,8 @@ final class AccountIndexDataSourceImpl: AccountIndexDataSource {
         self.root = root
     }
 
+    func resetRegistration() { registered = nil }
+
     func register(uid: String, email: String) async throws {
         let key = uid + "/" + AccountKeys.forEmail(email)
         guard Auth.auth().currentUser?.uid == uid, registered != key, active.insert(key).inserted else { return }

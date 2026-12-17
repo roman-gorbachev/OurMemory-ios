@@ -31,7 +31,7 @@ final class ModerationDataSourceImpl: ModerationDataSource {
 
     func submissionPublisher(id: String) -> AnyPublisher<SubmissionDto?, Error> {
         guard FirebaseKeyValidator.isValid(id) else {
-            return Fail(error: CocoaError(.coderReadCorrupt)).eraseToAnyPublisher()
+            return Fail<SubmissionDto?, Error>(error: CocoaError(.coderReadCorrupt)).eraseToAnyPublisher()
         }
         return submissionsReference.child(id).valuePublisher()
             .tryMap { snapshot -> SubmissionDto? in
@@ -118,7 +118,6 @@ final class ModerationDataSourceImpl: ModerationDataSource {
                 updates = ApprovalUpdates.updates(
                     for: approval,
                     currentInfo: card.childSnapshot(forPath: Self.veteransInfoField).childStrings,
-                    reviewer: "",
                     reviewedAt: ServerValue.timestamp()
                 )
                 updates["EditVersions/\(veteran)"] = before + 1

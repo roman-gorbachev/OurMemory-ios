@@ -50,6 +50,7 @@ extension AppDIContainer {
 
     func buildMoreViewModel() -> MoreViewModel {
         return MoreViewModel(
+            veteransRepository: veteransRepository,
             settingsRepository: settingsRepository,
             reminderScheduler: reminderScheduler,
             visitorAccountRepository: visitorAccountRepository,

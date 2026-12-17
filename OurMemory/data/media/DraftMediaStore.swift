@@ -35,6 +35,17 @@ final class DraftMediaStore {
         return url
     }
 
+    func retain(_ tokens: Set<String>) {
+        for token in Set(requests.keys).subtracting(tokens) {
+            requests.removeValue(forKey: token)
+            uploaded.removeValue(forKey: token)
+            if let url = URL(string: token), copies.remove(url) != nil,
+               url.deletingLastPathComponent().standardizedFileURL.path == AudioFileCopier.directory.standardizedFileURL.path {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+    }
+
     deinit {
         for file in copies where file.deletingLastPathComponent().standardizedFileURL.path == AudioFileCopier.directory.standardizedFileURL.path {
             try? FileManager.default.removeItem(at: file)

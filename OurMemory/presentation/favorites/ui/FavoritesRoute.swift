@@ -14,6 +14,11 @@ struct FavoritesRoute: View {
     var body: some View {
         return content
             .navigationTitle("favorites")
+            .safeAreaInset(edge: .top) {
+                if viewModel.syncFailed {
+                    Button("sync_failed") { viewModel.retry() }
+                }
+            }
     }
 
     @ViewBuilder

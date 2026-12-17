@@ -25,6 +25,7 @@ struct SubmissionReviewScreen: View {
                 TextField("memories", text: Binding(get: { return data.text }, set: { onAction(.textChanged($0)) }), axis: .vertical)
                     .lineLimit(Self.textMinLines...)
             }
+            if data.loadingPhotos { ProgressView() }
             if !data.photos.isEmpty {
                 Section("add_to_card") {
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -54,7 +55,7 @@ struct SubmissionReviewScreen: View {
                     Label("approve", systemImage: "checkmark.circle.fill")
                         .frame(maxWidth: .infinity)
                 }
-                .disabled(data.text.isBlank && !data.photos.contains { return $0.isSelected })
+                .disabled(data.loadingPhotos || (data.text.isBlank && !data.photos.contains { return $0.isSelected }))
                 Button(role: .destructive) {
                     onAction(.reject)
                 } label: {

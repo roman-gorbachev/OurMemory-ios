@@ -6,7 +6,7 @@ final class FavoriteAnniversaryScheduler {
     private static let reminderHour = 10
     private static let maxScheduled = 60
 
-    private let center: UNUserNotificationCenter
+    private let center: AnniversaryCenter
     private let veteransRepository: VeteransRepository
     private let favoritesRepository: FavoritesRepository
     private let settingsRepository: SettingsRepository
@@ -14,7 +14,7 @@ final class FavoriteAnniversaryScheduler {
     private var scheduleTask: Task<Void, Never>?
 
     init(
-        center: UNUserNotificationCenter,
+        center: AnniversaryCenter,
         veteransRepository: VeteransRepository,
         favoritesRepository: FavoritesRepository,
         settingsRepository: SettingsRepository
@@ -34,6 +34,10 @@ final class FavoriteAnniversaryScheduler {
             }
     }
 
+    func waitUntilIdle() async {
+        await scheduleTask?.value
+    }
+
     private func schedule(favorites: Set<String>, isEnabled: Bool) {
         let previous = scheduleTask
         previous?.cancel()
@@ -43,7 +47,7 @@ final class FavoriteAnniversaryScheduler {
                 return
             }
             await removeScheduled()
-            guard !Task.isCancelled, isEnabled, !favorites.isEmpty, await ReminderNotifications.isAuthorized(center), !Task.isCancelled, let veterans = try? await veteransRepository.allVeterans() else {
+            guard !Task.isCancelled, isEnabled, !favorites.isEmpty, await center.authorized(), !Task.isCancelled, let veterans = try? await veteransRepository.allVeterans() else {
                 return
             }
             let requests = veterans
@@ -51,16 +55,15 @@ final class FavoriteAnniversaryScheduler {
                 .flatMap { return self.requests(for: $0) }
                 .prefix(Self.maxScheduled)
             for request in requests where !Task.isCancelled {
-                try? await center.add(request)
+                try? await center.schedule(request)
             }
         }
     }
 
     private func removeScheduled() async {
-        let pending = await center.pendingNotificationRequests()
-        let ids = pending.map(\.identifier).filter { return $0.hasPrefix(ReminderNotifications.anniversaryIdPrefix) }
+        let ids = await center.identifiers().filter { return $0.hasPrefix(ReminderNotifications.anniversaryIdPrefix) }
         guard !Task.isCancelled else { return }
-        center.removePendingNotificationRequests(withIdentifiers: ids)
+        center.remove(ids)
     }
 
     private func requests(for veteran: Veteran) -> [UNNotificationRequest] {

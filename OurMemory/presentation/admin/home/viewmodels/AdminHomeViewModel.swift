@@ -16,6 +16,7 @@ final class AdminHomeViewModel {
     }
 
     func loadContentCounts() async {
+        observeQueues()
         adminHomeUiData.veteransCount = try? await counts.count(DatabaseNodes.veterans)
         adminHomeUiData.burialsCount = try? await counts.count(DatabaseNodes.burials)
         adminHomeUiData.toursCount = try? await counts.count(DatabaseNodes.tours)
@@ -41,13 +42,21 @@ final class AdminHomeViewModel {
                 self?.adminHomeUiData.isSuperAdmin = session.isSuperAdmin
             }
             .store(in: &cancellables)
+    }
+
+    @ObservationIgnored private var queues = Set<AnyCancellable>()
+
+    private func observeQueues() {
+        queues.removeAll()
+        adminHomeUiData.pendingSubmissionsCount = nil
+        adminHomeUiData.newFeedbackCount = nil
         counts.queue(DatabaseNodes.submissions, status: SubmissionStatusValues.pending)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.adminHomeUiData.pendingSubmissionsCount = $0 }
-            .store(in: &cancellables)
+            .store(in: &queues)
         counts.queue(DatabaseNodes.feedback, status: FeedbackStatusValues.new)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.adminHomeUiData.newFeedbackCount = $0 }
-            .store(in: &cancellables)
+            .store(in: &queues)
     }
 }

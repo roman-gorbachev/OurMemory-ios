@@ -25,7 +25,6 @@ final class ApprovalUpdatesTests: XCTestCase {
         let updates = ApprovalUpdates.updates(
             for: approval(editedText: "  Письмо с фронта ", photos: ["https://a"]),
             currentInfo: ["Абзац"],
-            reviewer: "admin@memory.by",
             reviewedAt: Self.reviewedAt
         )
         XCTAssertEqual(
@@ -33,7 +32,7 @@ final class ApprovalUpdatesTests: XCTestCase {
             ["Абзац", "Письмо с фронта", "https://a|Из семейного архива"]
         )
         XCTAssertEqual(updates["Submissions/s1/status"] as? String, "approved")
-        XCTAssertEqual(updates["Submissions/s1/reviewedBy"] as? String, "admin@memory.by")
+        XCTAssertEqual(updates["Submissions/s1/reviewedBy"] as? String, "")
         XCTAssertEqual(updates["Submissions/s1/reviewedAt"] as? Int64, Self.reviewedAt)
     }
 
@@ -41,7 +40,6 @@ final class ApprovalUpdatesTests: XCTestCase {
         let updates = ApprovalUpdates.updates(
             for: approval(editedText: "   ", photos: ["https://a", "https://b"]),
             currentInfo: [],
-            reviewer: "",
             reviewedAt: Self.reviewedAt
         )
         XCTAssertEqual(

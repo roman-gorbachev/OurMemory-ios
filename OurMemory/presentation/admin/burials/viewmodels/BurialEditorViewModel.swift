@@ -109,6 +109,7 @@ final class BurialEditorViewModel {
             return
         }
         transform(&current)
+        media.retain([current.photo])
         form = current
         rebuild()
     }
@@ -142,6 +143,8 @@ final class BurialEditorViewModel {
                     try await contentEditorRepository.saveBurial(form.toBurial())
                 }
                 status.isClosed = true
+            } catch let error as MediaError {
+                status.failure = EditorFailure(uploadError: error)
             } catch {
                 status.failure = .save
             }

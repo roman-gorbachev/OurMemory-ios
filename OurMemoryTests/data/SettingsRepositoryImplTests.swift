@@ -19,7 +19,7 @@ final class SettingsRepositoryImplTests: XCTestCase {
     func testDefaultsFollowSystemWithRemindersOn() async throws {
         let repository = SettingsRepositoryImpl(preferences: PreferencesStore(defaults: defaults))
         let settings = try await repository.settingsPublisher().firstValue()
-        XCTAssertEqual(settings, AppSettings())
+        XCTAssertEqual(settings, AppSettings(language: .preferredBySystem))
     }
 
     func testChangesArePersisted() async throws {

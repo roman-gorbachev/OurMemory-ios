@@ -9,6 +9,7 @@ struct SubmissionReviewUiData: Hashable {
     let photos: [ReviewPhotoUi]
     let status: ModerationStatus
     let isProcessing: Bool
+    let loadingPhotos: Bool
     let failure: ReviewFailure?
     let isFinished: Bool
     let analysis: SubmissionAnalysis?

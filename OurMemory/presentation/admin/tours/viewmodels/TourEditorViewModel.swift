@@ -147,6 +147,10 @@ final class TourEditorViewModel {
             return
         }
         transform(&current)
+        let audio = current.stops.flatMap { stop in
+            return [stop.audioUrl] + stop.translations.values.map(\.audioUrl)
+        }
+        media.retain(Set(audio))
         form = current
         rebuild()
     }
@@ -189,6 +193,8 @@ final class TourEditorViewModel {
             do {
                 try await write()
                 status.isClosed = true
+            } catch let error as MediaError {
+                status.failure = EditorFailure(uploadError: error)
             } catch {
                 status.failure = .save
             }

@@ -2,11 +2,12 @@ import Combine
 import Foundation
 
 final class FavoritesRepositoryImpl: FavoritesRepository {
-    private let editorial: VeteranEditorialDataSource?
+    private let editorial: VeteranAliasSource?
     private let localDataSource: FavoritesLocalDataSource
     private let remoteDataSource: FavoritesRemoteDataSource
     private let accountDataSource: GoogleAccountDataSource
     private let favoritesSubject = CurrentValueSubject<Set<String>, Never>([])
+    private let failed = CurrentValueSubject<Bool, Never>(false)
     private var writing = Set<String>()
     private var cancellable: AnyCancellable?
 
@@ -14,12 +15,22 @@ final class FavoritesRepositoryImpl: FavoritesRepository {
         localDataSource: FavoritesLocalDataSource,
         remoteDataSource: FavoritesRemoteDataSource,
         accountDataSource: GoogleAccountDataSource,
-        editorial: VeteranEditorialDataSource? = nil
+        editorial: VeteranAliasSource? = nil
     ) {
         self.editorial = editorial
         self.localDataSource = localDataSource
         self.remoteDataSource = remoteDataSource
         self.accountDataSource = accountDataSource
+        reconnect()
+    }
+
+    func syncErrors() -> AnyPublisher<Bool, Never> {
+        return failed.removeDuplicates().eraseToAnyPublisher()
+    }
+
+    func reconnect() {
+        cancellable = nil
+        failed.send(false)
         cancellable = observeFavorites().sink { [weak self] favorites in
             self?.favoritesSubject.send(favorites)
             if favorites.contains(where: { return Int($0) == nil }) {
@@ -43,9 +54,8 @@ final class FavoritesRepositoryImpl: FavoritesRepository {
             localDataSource.set(veteranId: veteranId, isFavorite: isFavorite)
             return
         }
-        do {
-            try await remoteDataSource.set(uid: uid, veteranId: veteranId, isFavorite: isFavorite)
-        }
+        try await remoteDataSource.set(uid: uid, veteranId: veteranId, isFavorite: isFavorite)
+        if failed.value, accountDataSource.currentAccount()?.uid == uid { reconnect() }
     }
 
     private func migrateLocal() async {
@@ -58,17 +68,22 @@ final class FavoritesRepositoryImpl: FavoritesRepository {
         let local = localDataSource.favoritesPublisher()
         let remote = remoteDataSource
         let cache = localDataSource
+        let errors = failed
         return accountDataSource.accountPublisher()
             .map { return $0?.uid }
             .removeDuplicates()
             .map { uid -> AnyPublisher<Set<String>, Never> in
+                errors.send(false)
                 guard let uid else {
                     return local
                 }
                 return remote.favoritesPublisher(uid: uid)
                     .handleEvents(receiveOutput: { cache.cache($0, uid: uid) })
                     .retry(1)
-                    .catch { _ in return Just(cache.cached(uid: uid)) }
+                    .catch { _ in
+                        errors.send(true)
+                        return Just(cache.cached(uid: uid))
+                    }
                     .prepend(cache.cached(uid: uid))
                     .eraseToAnyPublisher()
             }

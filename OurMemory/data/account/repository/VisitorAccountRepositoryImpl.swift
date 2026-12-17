@@ -5,18 +5,15 @@ final class VisitorAccountRepositoryImpl: VisitorAccountRepository {
     private let accountDataSource: GoogleAccountDataSource
     private let favoritesLocalDataSource: FavoritesLocalDataSource
     private let favoritesRemoteDataSource: FavoritesRemoteDataSource
-    private let accountIndex: AccountIndexDataSource
 
     init(
         accountDataSource: GoogleAccountDataSource,
         favoritesLocalDataSource: FavoritesLocalDataSource,
-        favoritesRemoteDataSource: FavoritesRemoteDataSource,
-        accountIndex: AccountIndexDataSource
+        favoritesRemoteDataSource: FavoritesRemoteDataSource
     ) {
         self.accountDataSource = accountDataSource
         self.favoritesLocalDataSource = favoritesLocalDataSource
         self.favoritesRemoteDataSource = favoritesRemoteDataSource
-        self.accountIndex = accountIndex
     }
 
     func accountPublisher() -> AnyPublisher<VisitorAccount?, Never> {

@@ -16,9 +16,13 @@ final class AppDIContainer {
     @ObservationIgnored private lazy var calendar = Calendar.current
     @ObservationIgnored private lazy var anonymousSession = AnonymousSession(auth: auth)
     @ObservationIgnored private lazy var notificationCenter = UNUserNotificationCenter.current()
+    #if EMULATOR
+    @ObservationIgnored private lazy var aiDataSource: AiDataSource = DisabledAI()
+    #else
     @ObservationIgnored private lazy var aiDataSource: AiDataSource = AiDataSourceImpl(
         ai: FirebaseAI.firebaseAI(backend: .agentPlatform(), useLimitedUseAppCheckTokens: true)
     )
+    #endif
     @ObservationIgnored lazy var contentLanguage: () -> String? = { [unowned self] in
         return settingsRepository.currentLanguage().contentKey
     }
@@ -26,9 +30,9 @@ final class AppDIContainer {
     @ObservationIgnored private lazy var favoritesLocalDataSource: FavoritesLocalDataSource =
         FavoritesLocalDataSourceImpl(preferences: preferences)
     @ObservationIgnored private lazy var favoritesRemoteDataSource: FavoritesRemoteDataSource =
-        FavoritesRemoteDataSourceImpl(root: root)
+        FavoritesRemoteDataSourceImpl(root: root, editorial: editorialDataSource)
     @ObservationIgnored private lazy var googleAccountDataSource: GoogleAccountDataSource =
-        GoogleAccountDataSourceImpl(auth: auth)
+        GoogleAccountDataSourceImpl(auth: auth, root: root)
     @ObservationIgnored private lazy var accountIndexDataSource: AccountIndexDataSource =
         AccountIndexDataSourceImpl(root: root)
 
@@ -59,8 +63,7 @@ final class AppDIContainer {
     @ObservationIgnored lazy var visitorAccountRepository: VisitorAccountRepository = VisitorAccountRepositoryImpl(
         accountDataSource: googleAccountDataSource,
         favoritesLocalDataSource: favoritesLocalDataSource,
-        favoritesRemoteDataSource: favoritesRemoteDataSource,
-        accountIndex: accountIndexDataSource
+        favoritesRemoteDataSource: favoritesRemoteDataSource
     )
     @ObservationIgnored lazy var authRepository: AuthRepository = AuthRepositoryImpl(
         dataSource: AuthDataSourceImpl(auth: auth, root: root),

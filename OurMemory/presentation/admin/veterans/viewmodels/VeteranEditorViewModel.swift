@@ -205,6 +205,11 @@ final class VeteranEditorViewModel {
             return
         }
         transform(&current)
+        var tokens: Set<String> = [current.portrait, current.audioUrl]
+        for entry in current.entries + current.translations.values.flatMap({ return $0.entries }) {
+            if case .media(let url, _) = entry.kind { tokens.insert(url) }
+        }
+        media.retain(tokens)
         form = current
         rebuild()
     }
@@ -279,6 +284,8 @@ final class VeteranEditorViewModel {
             do {
                 try await write()
                 status.isClosed = true
+            } catch let error as MediaError {
+                status.failure = EditorFailure(uploadError: error)
             } catch {
                 status.failure = .save
             }
