@@ -7,6 +7,7 @@ import XCTest
 
 @MainActor
 final class FirebaseContractTests: XCTestCase {
+    private static let permissionDenied = 1
     private static let coordinate = 53.9123456789
     private static let maxBytes: Int64 = 128
 
@@ -70,6 +71,8 @@ final class FirebaseContractTests: XCTestCase {
             try await other.root.child(path).removeValue()
             XCTFail()
         } catch {
+            XCTAssertEqual((error as NSError).domain, "com.firebase")
+            XCTAssertEqual((error as NSError).code, Self.permissionDenied)
             let after = try await visitor.root.child(path).getData()
             XCTAssertEqual(after.value as? Bool, true)
         }
