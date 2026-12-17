@@ -2,6 +2,7 @@ import Combine
 import Foundation
 
 final class AuthRepositoryImpl: AuthRepository {
+    private static let registrationDelay = Duration.seconds(2)
     private let dataSource: AuthDataSource
     private let accountIndex: AccountIndexDataSource
 
@@ -54,7 +55,15 @@ final class AuthRepositoryImpl: AuthRepository {
         guard !user.isAnonymous, !user.email.isBlank else {
             return
         }
-        let accountIndex = accountIndex
-        Task { try? await accountIndex.register(uid: user.uid, email: user.email) }
+        Task { [weak self] in
+            guard let self, dataSource.currentUid == user.uid else { return }
+            do {
+                try await accountIndex.register(uid: user.uid, email: user.email)
+            } catch {
+                try? await Task.sleep(for: Self.registrationDelay)
+                guard !Task.isCancelled, dataSource.currentUid == user.uid else { return }
+                try? await accountIndex.register(uid: user.uid, email: user.email)
+            }
+        }
     }
 }

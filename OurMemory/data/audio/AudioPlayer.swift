@@ -12,6 +12,14 @@ final class AudioPlayer {
     private var cancellables = Set<AnyCancellable>()
     private var itemCancellables = Set<AnyCancellable>()
     private var timeObserver: Any?
+    private var targets: [(MPRemoteCommand, Any)] = []
+
+    deinit {
+        if let timeObserver { player.removeTimeObserver(timeObserver) }
+        for (command, target) in targets { command.removeTarget(target) }
+        player.pause()
+    }
+
     private var isRemoteCommandsConfigured = false
 
     init() {
@@ -149,15 +157,15 @@ final class AudioPlayer {
         }
         isRemoteCommandsConfigured = true
         let center = MPRemoteCommandCenter.shared()
-        center.playCommand.addTarget { [weak self] _ in
+        targets.append((center.playCommand, center.playCommand.addTarget { [weak self] _ in
             self?.resume()
             return .success
-        }
-        center.pauseCommand.addTarget { [weak self] _ in
+        }))
+        targets.append((center.pauseCommand, center.pauseCommand.addTarget { [weak self] _ in
             self?.pause()
             return .success
-        }
-        center.togglePlayPauseCommand.addTarget { [weak self] _ in
+        }))
+        targets.append((center.togglePlayPauseCommand, center.togglePlayPauseCommand.addTarget { [weak self] _ in
             guard let self else {
                 return .commandFailed
             }
@@ -167,14 +175,14 @@ final class AudioPlayer {
                 resume()
             }
             return .success
-        }
-        center.changePlaybackPositionCommand.addTarget { [weak self] event in
+        }))
+        targets.append((center.changePlaybackPositionCommand, center.changePlaybackPositionCommand.addTarget { [weak self] event in
             guard let event = event as? MPChangePlaybackPositionCommandEvent else {
                 return .commandFailed
             }
             self?.seek(to: event.positionTime)
             return .success
-        }
+        }))
     }
 }
 

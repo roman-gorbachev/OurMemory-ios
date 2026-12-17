@@ -35,13 +35,15 @@ final class FavoriteAnniversaryScheduler {
     }
 
     private func schedule(favorites: Set<String>, isEnabled: Bool) {
-        scheduleTask?.cancel()
+        let previous = scheduleTask
+        previous?.cancel()
         scheduleTask = Task { [weak self] in
-            guard let self else {
+            await previous?.value
+            guard !Task.isCancelled, let self else {
                 return
             }
             await removeScheduled()
-            guard isEnabled, !favorites.isEmpty, await ReminderNotifications.isAuthorized(center), let veterans = try? await veteransRepository.allVeterans() else {
+            guard !Task.isCancelled, isEnabled, !favorites.isEmpty, await ReminderNotifications.isAuthorized(center), !Task.isCancelled, let veterans = try? await veteransRepository.allVeterans() else {
                 return
             }
             let requests = veterans
@@ -57,6 +59,7 @@ final class FavoriteAnniversaryScheduler {
     private func removeScheduled() async {
         let pending = await center.pendingNotificationRequests()
         let ids = pending.map(\.identifier).filter { return $0.hasPrefix(ReminderNotifications.anniversaryIdPrefix) }
+        guard !Task.isCancelled else { return }
         center.removePendingNotificationRequests(withIdentifiers: ids)
     }
 
