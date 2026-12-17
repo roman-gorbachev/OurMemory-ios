@@ -27,25 +27,30 @@ final class MyRequestsViewModel {
 
     func setActive(_ value: Bool) {
         active = value
+        if value { retry() }
         if active, let requests { myRequestsRepository.markSeen(requests) }
     }
 
+    func retry() {
+        myRequestsRepository.retry()
+    }
+
     private func observeMyRequestsUiState() {
-        myRequestsRepository.myRequestsPublisher()
-            .receive(on: DispatchQueue.main)
-            .sink(
-                receiveCompletion: { [weak self] completion in
-                    if case .failure = completion {
-                        self?.requests = nil
-                        self?.myRequestsUiState = .error
-                    }
-                },
-                receiveValue: { [weak self] requests in
-                    self?.requests = requests
-                    self?.rebuild()
-                    if self?.active == true { self?.myRequestsRepository.markSeen(requests) }
+        myRequestsRepository.statePublisher()
+            .sink { [weak self] state in
+                guard let self else { return }
+                requests = nil
+                switch state {
+                case .loading:
+                    myRequestsUiState = .loading
+                case .failed:
+                    myRequestsUiState = .error
+                case .loaded(let items):
+                    requests = items
+                    rebuild()
+                    if active { myRequestsRepository.markSeen(items) }
                 }
-            )
+            }
             .store(in: &cancellables)
     }
 

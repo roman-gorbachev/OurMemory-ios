@@ -23,7 +23,10 @@ struct MyRequestsRoute: View {
         case .loading:
             LoadingView()
         case .error:
-            ErrorView()
+            VStack {
+                ErrorView()
+                Button("requests_retry") { viewModel.retry() }
+            }
         case .success(let items):
             List(items) { item in
                 MyRequestCard(item: item)

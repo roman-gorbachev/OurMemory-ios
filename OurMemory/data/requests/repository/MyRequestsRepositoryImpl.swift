@@ -4,7 +4,7 @@ import Foundation
 final class MyRequestsRepositoryImpl: MyRequestsRepository {
     private let source: MyRequestsDataSource
     private let seen: RequestsSeenLocalDataSource
-    private let results = CurrentValueSubject<Result<[MyRequest], Error>, Never>(.success([]))
+    private let results = CurrentValueSubject<RequestsState, Never>(.loading)
     private let count = CurrentValueSubject<Int, Never>(0)
     private var session: AnyCancellable?
     private var records: AnyCancellable?
@@ -22,14 +22,15 @@ final class MyRequestsRepositoryImpl: MyRequestsRepository {
         records = nil
         owner = uid
         count.send(0)
-        results.send(.success([]))
+        results.send(uid == nil ? .loaded([]) : .loading)
         guard let uid else { return }
         records = source.submissionsPublisher(authorUid: uid)
             .combineLatest(source.feedbackPublisher(authorUid: uid))
             .retry(1)
             .sink(receiveCompletion: { [weak self] completion in
-                if case .failure(let error) = completion, self?.owner == uid {
-                    self?.results.send(.failure(error))
+                if case .failure = completion, self?.owner == uid {
+                    self?.count.send(0)
+                    self?.results.send(.failed)
                 }
             }, receiveValue: { [weak self] submissions, feedback in
                 guard let self, owner == uid else { return }
@@ -37,13 +38,17 @@ final class MyRequestsRepositoryImpl: MyRequestsRepository {
                     .filter { return !$0.id.isBlank }
                     .sorted { return $0.createdAt > $1.createdAt }
                 count.send(seen.count(uid: uid, requests: requests))
-                results.send(.success(requests))
+                results.send(.loaded(requests))
             })
     }
 
-    func myRequestsPublisher() -> AnyPublisher<[MyRequest], Error> {
-        if case .failure = results.value { observe(owner) }
-        return results.tryMap { return try $0.get() }.eraseToAnyPublisher()
+    func statePublisher() -> AnyPublisher<RequestsState, Never> {
+        return results.removeDuplicates().eraseToAnyPublisher()
+    }
+
+    func retry() {
+        guard case .failed = results.value else { return }
+        observe(owner)
     }
 
     func unseenCountPublisher() -> AnyPublisher<Int, Never> {
@@ -51,7 +56,7 @@ final class MyRequestsRepositoryImpl: MyRequestsRepository {
     }
 
     func markSeen(_ requests: [MyRequest]) {
-        guard let owner, case .success(let latest) = results.value, latest == requests else { return }
+        guard let owner, case .loaded(let latest) = results.value, latest == requests else { return }
         seen.mark(uid: owner, requests: requests)
         count.send(0)
     }

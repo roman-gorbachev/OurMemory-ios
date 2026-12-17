@@ -8,7 +8,7 @@ final class AuditSessionTests: XCTestCase {
         let account = CurrentValueSubject<VisitorAccount?, Never>(nil)
         let a = PassthroughSubject<Set<String>, Error>()
         let b = PassthroughSubject<Set<String>, Error>()
-        let replies = PassthroughSubject<[FeedbackDto], Error>()
+        var replies = PassthroughSubject<[FeedbackDto], Error>()
         var imports: [String: Set<String>] = [:]
         var observers = 0
 
@@ -98,13 +98,33 @@ final class AuditSessionTests: XCTestCase {
         XCTAssertEqual(source.imports["a"], ["1"])
     }
 
+    func testRetryResumesExistingSubscription() throws {
+        let source = Session()
+        let repo = MyRequestsRepositoryImpl(dataSource: source, seenDataSource: RequestsSeenLocalDataSource(preferences: try preferences()))
+        var state = RequestsState.loading
+        let observation = repo.statePublisher().sink { state = $0 }
+        defer { observation.cancel() }
+        source.account.send(VisitorAccount(uid: "a"))
+        source.replies.send(completion: .failure(URLError(.notConnectedToInternet)))
+        XCTAssertEqual(state, .failed)
+        source.replies = PassthroughSubject()
+        repo.retry()
+        XCTAssertEqual(state, .loading)
+        source.replies.send([])
+        XCTAssertEqual(state, .loaded([]))
+        repo.retry()
+        XCTAssertEqual(state, .loaded([]))
+    }
+
     func testBadgeAndListShareObservers() throws {
         let source = Session()
         let repo = MyRequestsRepositoryImpl(dataSource: source, seenDataSource: RequestsSeenLocalDataSource(preferences: try preferences()))
         var count = 0
         var items: [MyRequest] = []
         let badge = repo.unseenCountPublisher().sink { count = $0 }
-        let list = repo.myRequestsPublisher().sink(receiveCompletion: { _ in }, receiveValue: { items = $0 })
+        let list = repo.statePublisher().sink { state in
+            if case .loaded(let result) = state { items = result } else { items = [] }
+        }
         defer { badge.cancel(); list.cancel() }
         source.account.send(VisitorAccount(uid: "a"))
         XCTAssertEqual(source.observers, 2)

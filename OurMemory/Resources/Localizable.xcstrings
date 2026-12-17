@@ -1,6 +1,7 @@
 {
   "sourceLanguage": "ru",
   "strings": {
+    "requests_retry": {"extractionState": "manual", "localizations": {"ru": {"stringUnit": {"state": "translated", "value": "Повторить загрузку"}}, "be": {"stringUnit": {"state": "translated", "value": "Паўтарыць загрузку"}}, "en": {"stringUnit": {"state": "translated", "value": "Retry"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "重试"}}}},
     "transfer_progress": {"extractionState": "manual", "localizations": {"ru": {"stringUnit": {"state": "translated", "value": "Перенести"}}, "be": {"stringUnit": {"state": "translated", "value": "Перанесці"}}}},
     "legacy_progress": {"extractionState": "manual", "localizations": {"ru": {"stringUnit": {"state": "translated", "value": "Перенести старый прогресс по текущему порядку остановок?"}}, "be": {"stringUnit": {"state": "translated", "value": "Перанесці стары прагрэс паводле цяперашняга парадку прыпынкаў?"}}}},
     "reload_photos": {"extractionState": "manual", "localizations": {"ru": {"stringUnit": {"state": "translated", "value": "Повторить загрузку фотографий"}}, "be": {"stringUnit": {"state": "translated", "value": "Паўтарыць загрузку фатаграфій"}}}},
