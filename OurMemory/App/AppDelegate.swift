@@ -1,4 +1,6 @@
 import FirebaseCore
+import FirebaseAuth
+import FirebaseStorage
 import FirebaseDatabase
 import UIKit
 import UserNotifications
@@ -14,10 +16,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         YMKMapKit.setApiKey(AppConfig.mapKitApiKey)
         YMKMapKit.sharedInstance().onStart()
         UNUserNotificationCenter.current().delegate = self
-        guard ProcessInfo.processInfo.environment["OURMEMORY_UNIT_TESTS"] != "1",
-              FirebaseEnvironment.hasConfiguration else {
+        guard ProcessInfo.processInfo.environment["OURMEMORY_UNIT_TESTS"] != "1" else {
             return true
         }
+        #if EMULATOR
+        FirebaseEmulatorSetup.configure()
+        self.container = AppDIContainer()
+        return true
+        #else
+        guard FirebaseEnvironment.hasConfiguration else { return true }
         AppCheckSetup.install()
         FirebaseApp.configure()
         Database.database().isPersistenceEnabled = true
@@ -29,6 +36,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             await container.reminderScheduler.setVictoryDayReminder(isEnabled: settings?.victoryDayReminder ?? true)
         }
         return true
+        #endif
     }
 
     nonisolated func userNotificationCenter(

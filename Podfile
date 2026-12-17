@@ -1,5 +1,7 @@
 platform :ios, '17.0'
 
+project 'OurMemory', 'Emulator' => :debug
+
 target 'OurMemory' do
   use_frameworks!
   pod 'YandexMapsMobile', '4.29.0-lite'

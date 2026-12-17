@@ -1,0 +1,2 @@
+#include? "../Pods/Target Support Files/Pods-OurMemoryTests/Pods-OurMemoryTests.emulator.xcconfig"
+#include "Base.xcconfig"
