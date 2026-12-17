@@ -8,10 +8,12 @@ final class EditSession {
     private static let attempts = 3
     private static let languages: Set<String> = ["ru", "be", "en", "zh"]
     private typealias Fields = [String: Any]
-    private let owner = Auth.auth().currentUser?.uid
+    private let owner: String?
+    private let currentUid: () -> String?
+    private var unsafeCollections = Set<String>()
 
     private func verifyOwner() throws {
-        guard let owner, owner == Auth.auth().currentUser?.uid else {
+        guard let owner, owner == currentUid() else {
             throw CocoaError(.fileWriteNoPermission)
         }
     }
@@ -24,7 +26,9 @@ final class EditSession {
     private var choice: CheckedContinuation<Bool?, Never>?
     private(set) var conflict: (original: String, local: String, remote: String)?
 
-    init(root: DatabaseReference) {
+    init(root: DatabaseReference, currentUid: @escaping () -> String? = { return Auth.auth().currentUser?.uid }) {
+        self.currentUid = currentUid
+        owner = currentUid()
         self.root = root
     }
 
@@ -74,12 +78,20 @@ final class EditSession {
     }
 
     func open<T: Decodable>(_ key: String, type: T.Type, veteranId: String? = nil) async throws -> (T, VeteranEditorial?) {
+        guard key.components(separatedBy: "/").allSatisfy(FirebaseKeyValidator.isValid) else { throw CocoaError(.coderReadCorrupt) }
         let (before, data, metadata) = try await read(key, veteranId: veteranId)
         let id = veteranId ?? key.components(separatedBy: "/").last
         guard let value = data.value, data.childSnapshot(forPath: "id").value as? String == id else {
             throw CocoaError(.coderReadCorrupt)
         }
         original = try fields(value, metadata: metadata)
+        unsafeCollections = Set(original.keys.filter { field in
+            if field == "stops" {
+                guard let stops = original[field] as? [Fields] else { return true }
+                return stops.contains { return ($0["burialId"] as? String)?.isBlank != false }
+            }
+            return field.hasSuffix("veteransInfo") && !(original[field] is [String])
+        })
         path = key
         version = before
         return (try data.data(as: type), metadata)
@@ -105,6 +117,7 @@ final class EditSession {
 
     private func merge(_ draft: Fields, _ latest: Fields) async throws -> Fields {
         let dirty = Set(draft.keys).union(initial.keys).filter { return !equal(draft[$0], initial[$0]) }
+        guard unsafeCollections.isDisjoint(with: dirty) else { throw CocoaError(.coderReadCorrupt) }
         var local = original
         for key in dirty { local[key] = draft[key] }
         if dirty.contains("rewards") {
@@ -167,10 +180,14 @@ final class EditSession {
         metadata: VeteranEditorial? = nil,
         stopIndices: [Int?] = []
     ) async throws {
-        guard key.components(separatedBy: "/").last?.isBlank == false, path == nil || path == key else {
+        guard key.components(separatedBy: "/").allSatisfy(FirebaseKeyValidator.isValid), path == nil || path == key else {
             throw CocoaError(.fileWriteUnknown)
         }
         let encoded = try Database.Encoder().encode(model)
+        guard let id = (encoded as? Fields)?["id"] as? String, FirebaseKeyValidator.isValid(id),
+              key.components(separatedBy: "/").last == (key.hasPrefix("Veterans/") ? VeteranKeys.forId(id) : id) else {
+            throw CocoaError(.coderReadCorrupt)
+        }
         let versionPath = "EditVersions/" + key
         if path == nil {
             let existing = try await root.child(key).getData()

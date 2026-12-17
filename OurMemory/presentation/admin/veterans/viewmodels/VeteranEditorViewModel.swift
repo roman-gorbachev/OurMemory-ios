@@ -55,7 +55,7 @@ final class VeteranEditorViewModel {
                 form = VeteranForm(id: "")
             } else {
                 guard form == nil else { return }
-                let id = Int(veteranId) == nil ? try await editorial.aliases()[veteranId] ?? veteranId : veteranId
+                let id = try await editorial.canonicalId(veteranId)
                 if id != veteranId, !veterans.contains(where: { return $0.id == id }) {
                     veteransRepository.invalidate()
                     veterans = try await veteransRepository.originalVeterans()

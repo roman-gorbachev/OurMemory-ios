@@ -47,7 +47,7 @@ nonisolated struct Burial: Codable, Hashable, Identifiable, Sendable {
         type = container.lenientString(forKey: .type)
         photo = container.lenientString(forKey: .photo)
         description = container.lenientString(forKey: .description)
-        translations = (try? container.decodeIfPresent([String: BurialTranslation].self, forKey: .translations)) ?? [:]
+        translations = container.translations(forKey: .translations)
     }
 
     func localized(to languageKey: String?) -> Burial {

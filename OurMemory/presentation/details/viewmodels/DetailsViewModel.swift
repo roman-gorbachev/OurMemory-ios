@@ -69,7 +69,7 @@ final class DetailsViewModel {
         do {
             async let veterans = veteransRepository.allVeterans()
             let burials = (try? await burialsRepository.allBurials()) ?? []
-            let id = Int(veteranId) == nil ? (try? await editorial.aliases()[veteranId]) ?? veteranId : veteranId
+            let id = try await editorial.canonicalId(veteranId)
             var all = try await veterans
             if id != veteranId, !all.contains(where: { return $0.id == id }) {
                 veteransRepository.invalidate()
@@ -81,8 +81,8 @@ final class DetailsViewModel {
             }
             canonicalId = id
             observeVeteranState(id: id)
-            let links = veteran.veteransInfo.filter { return $0.contains(VeteranInfoFormat.linkMarker) }
-            let paragraphs = veteran.veteransInfo.filter { return !$0.contains(VeteranInfoFormat.linkMarker) }
+            let links = veteran.veteransInfo.filter { return VeteranInfoFormat.isMedia($0) }
+            let paragraphs = veteran.veteransInfo.filter { return !VeteranInfoFormat.isMedia($0) }
             let language = contentLanguage() ?? "ru"
             let translation = veteran.translations[language]
             let saved = (try? await editorial.links(id)) ?? [:]
@@ -103,7 +103,7 @@ final class DetailsViewModel {
                 years: veteran.years,
                 portrait: veteran.portrait,
                 rewards: RewardsParser.parse(veteran.rewards),
-                paragraphs: uniqueParagraphs(biography.map { return $0.1 }),
+                paragraphs: trimmedParagraphs(biography.map { return $0.1 }),
                 media: await resolveMedia(links),
                 audio: audio(for: veteran),
                 burial: veteran.burialId.isBlank ? nil : burials.first { return $0.id == veteran.burialId }?.toUiModel(),
@@ -177,12 +177,11 @@ final class DetailsViewModel {
         }
     }
 
-    private func uniqueParagraphs(_ paragraphs: [String]) -> [String] {
-        var seen = Set<String>()
+    private func trimmedParagraphs(_ paragraphs: [String]) -> [String] {
         return paragraphs
             .map { return $0.trimmed }
             .filter { paragraph in
-                return !paragraph.isEmpty && seen.insert(paragraph).inserted
+                return !paragraph.isEmpty
             }
     }
 

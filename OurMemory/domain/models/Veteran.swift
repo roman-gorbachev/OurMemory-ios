@@ -68,7 +68,7 @@ nonisolated struct Veteran: Codable, Hashable, Identifiable, Sendable {
         audioUrl = container.lenientString(forKey: .audioUrl)
         birthDate = container.lenientString(forKey: .birthDate)
         deathDate = container.lenientString(forKey: .deathDate)
-        translations = (try? container.decodeIfPresent([String: VeteranTranslation].self, forKey: .translations)) ?? [:]
+        translations = container.translations(forKey: .translations)
     }
 
     var allNames: [String] {

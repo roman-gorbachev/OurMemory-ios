@@ -29,18 +29,22 @@ nonisolated extension KeyedDecodingContainer {
             return value
         }
         if let value = try? decodeIfPresent(Double.self, forKey: key) {
-            return Int64(value)
+            return Int64(exactly: value) ?? 0
         }
         return 0
     }
 
+    func translations<Value: Decodable>(forKey key: Key) -> [String: Value] {
+        let entries = try? decode([String: LossyElement<Value>].self, forKey: key)
+        return entries?.compactMapValues(\.value) ?? [:]
+    }
+
     func lenientStrings(forKey key: Key) -> [String] {
-        if let values = try? decodeIfPresent([String].self, forKey: key) {
-            return values
+        if let values = try? decode([LossyElement<String>].self, forKey: key) {
+            return values.compactMap(\.value)
         }
-        if let values = try? decodeIfPresent([String: String].self, forKey: key) {
-            return values.sorted { return $0.key.localizedStandardCompare($1.key) == .orderedAscending }.map { return $0.value }
-        }
-        return []
+        let values: [String: String] = translations(forKey: key)
+        return values.sorted { return $0.key.localizedStandardCompare($1.key) == .orderedAscending }
+            .map { return $0.value }
     }
 }

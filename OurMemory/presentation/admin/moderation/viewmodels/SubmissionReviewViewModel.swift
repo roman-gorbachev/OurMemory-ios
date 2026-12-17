@@ -135,7 +135,7 @@ final class SubmissionReviewViewModel {
             deathDate: veteran.deathDate,
             biography: veteran.allInfo.isBlank ? veteran.baseInfo : veteran.allInfo,
             rewards: RewardsParser.parse(veteran.rewards).map { return L10n.string($0.reward.nameResource) },
-            cardMaterials: veteran.veteransInfo.filter { return !$0.contains(VeteranInfoFormat.linkMarker) },
+            cardMaterials: veteran.veteransInfo.filter { return !VeteranInfoFormat.isMedia($0) },
             submissionText: text,
             photoUrls: photoUrls.filter { return !deselectedUrls.contains($0) }
         )

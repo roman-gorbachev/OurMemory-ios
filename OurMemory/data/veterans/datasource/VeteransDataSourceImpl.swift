@@ -10,6 +10,8 @@ final class VeteransDataSourceImpl: VeteransDataSource {
 
     func allVeterans() async throws -> [Veteran] {
         let snapshot = try await root.child(DatabaseNodes.veterans).getData()
-        return snapshot.childrenAs(Veteran.self)
+        let items = snapshot.childrenAs(Veteran.self).filter { return FirebaseKeyValidator.isValid($0.id) }
+        guard !snapshot.exists() || !items.isEmpty else { throw CocoaError(.coderReadCorrupt) }
+        return items
     }
 }

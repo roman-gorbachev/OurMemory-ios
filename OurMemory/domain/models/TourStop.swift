@@ -23,7 +23,7 @@ nonisolated struct TourStop: Codable, Hashable, Sendable {
         burialId = container.lenientString(forKey: .burialId)
         text = container.lenientString(forKey: .text)
         audioUrl = container.lenientString(forKey: .audioUrl)
-        translations = (try? container.decodeIfPresent([String: TourStopTranslation].self, forKey: .translations)) ?? [:]
+        translations = container.translations(forKey: .translations)
     }
 
     func localized(to languageKey: String?) -> TourStop {

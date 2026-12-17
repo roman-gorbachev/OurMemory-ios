@@ -10,6 +10,8 @@ final class ToursDataSourceImpl: ToursDataSource {
 
     func allTours() async throws -> [Tour] {
         let snapshot = try await root.child(DatabaseNodes.tours).getData()
-        return snapshot.childrenAs(Tour.self)
+        let items = snapshot.childrenAs(Tour.self).filter { return FirebaseKeyValidator.isValid($0.id) }
+        guard !snapshot.exists() || !items.isEmpty else { throw CocoaError(.coderReadCorrupt) }
+        return items
     }
 }

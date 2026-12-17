@@ -19,8 +19,20 @@ final class VeteranEditorialDataSource {
         return "\(biographyLinks)/\(VeteranKeys.forId(id))"
     }
 
-    func aliases() async throws -> [String: String] {
+    private lazy var aliasCache = CachedLoader<[String: String]> { [root] in
         return try await root.child("VeteranIdAliases").getData().value as? [String: String] ?? [:]
+    }
+
+    func canonicalId(_ id: String) async throws -> String {
+        guard FirebaseKeyValidator.isValid(id) else { throw CocoaError(.coderReadCorrupt) }
+        guard Int(id) == nil else { return id }
+        let result = try await root.child("VeteranIdAliases").child(id).getData().value as? String ?? id
+        guard FirebaseKeyValidator.isValid(result) else { throw CocoaError(.coderReadCorrupt) }
+        return result
+    }
+
+    func aliases() async throws -> [String: String] {
+        return try await aliasCache.value()
     }
 
     func links(_ id: String) async throws -> [String: [BiographyLink]] {

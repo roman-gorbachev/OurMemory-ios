@@ -26,8 +26,8 @@ nonisolated struct Tour: Codable, Hashable, Identifiable, Sendable {
         id = container.lenientString(forKey: .id)
         title = container.lenientString(forKey: .title)
         description = container.lenientString(forKey: .description)
-        stops = (try? container.decodeIfPresent([TourStop].self, forKey: .stops)) ?? []
-        translations = (try? container.decodeIfPresent([String: TourTranslation].self, forKey: .translations)) ?? [:]
+        stops = (try? container.decode([LossyElement<TourStop>].self, forKey: .stops))?.compactMap(\.value).filter { return !$0.burialId.isBlank } ?? []
+        translations = container.translations(forKey: .translations)
     }
 
     func localized(to languageKey: String?) -> Tour {
