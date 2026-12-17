@@ -63,8 +63,8 @@ struct AdminHomeScreen: View {
     }
 
     @ViewBuilder
-    private func attentionValue(_ count: Int) -> some View {
-        if count > 0 {
+    private func attentionValue(_ count: Int?) -> some View {
+        if count == nil { Text(verbatim: "—") } else if let count, count > 0 {
             CountBadge(count: count)
         } else {
             Image(systemName: "checkmark.circle.fill")
@@ -73,8 +73,8 @@ struct AdminHomeScreen: View {
         }
     }
 
-    private func countText(_ count: Int) -> some View {
-        return Text(verbatim: String(count))
+    private func countText(_ count: Int?) -> some View {
+        return Text(verbatim: count.map { return String($0) } ?? "—")
             .foregroundStyle(Palette.onSurfaceVariant)
             .monospacedDigit()
     }

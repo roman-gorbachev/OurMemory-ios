@@ -12,6 +12,7 @@ final class AppDIContainer {
     @ObservationIgnored lazy var editorialDataSource = VeteranEditorialDataSource(root: root)
     @ObservationIgnored private lazy var root = Database.database().reference(withPath: DatabaseNodes.root)
     @ObservationIgnored private lazy var preferences = PreferencesStore(defaults: .standard)
+    @ObservationIgnored lazy var counts = ContentCountsRepository(root: root)
     @ObservationIgnored private lazy var calendar = Calendar.current
     @ObservationIgnored private lazy var anonymousSession = AnonymousSession(auth: auth)
     @ObservationIgnored private lazy var notificationCenter = UNUserNotificationCenter.current()

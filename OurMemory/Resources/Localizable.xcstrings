@@ -1,6 +1,8 @@
 {
   "sourceLanguage": "ru",
   "strings": {
+    "reload_photos": {"extractionState": "manual", "localizations": {"ru": {"stringUnit": {"state": "translated", "value": "Повторить загрузку фотографий"}}, "be": {"stringUnit": {"state": "translated", "value": "Паўтарыць загрузку фатаграфій"}}}},
+    "missing_photos": {"extractionState": "manual", "localizations": {"ru": {"stringUnit": {"state": "translated", "value": "Часть фотографий недоступна. Опубликовать без них?"}}, "be": {"stringUnit": {"state": "translated", "value": "Частка фатаграфій недаступная. Апублікаваць без іх?"}}}},
     "sync_failed": {"extractionState": "manual", "localizations": {"ru": {"stringUnit": {"state": "translated", "value": "Ошибка синхронизации. Повторите попытку."}}, "be": {"stringUnit": {"state": "translated", "value": "Памылка сінхранізацыі. Паспрабуйце яшчэ раз."}}}},
     "import_favorites": {"extractionState": "manual", "localizations": {"ru": {"stringUnit": {"state": "translated", "value": "Импорт избранного"}}, "be": {"stringUnit": {"state": "translated", "value": "Імпарт абранага"}}}},
     "continue_login": {"extractionState": "manual", "localizations": {"ru": {"stringUnit": {"state": "translated", "value": "Продолжить вход"}}, "be": {"stringUnit": {"state": "translated", "value": "Працягнуць уваход"}}}},

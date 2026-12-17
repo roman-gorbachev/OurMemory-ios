@@ -14,7 +14,7 @@ final class SubmissionReviewViewModel {
     @ObservationIgnored private var photoUrls: [String] = []
     @ObservationIgnored private var editedText: String?
     @ObservationIgnored private var reply: String?
-    @ObservationIgnored private var deselectedUrls = Set<String>()
+    @ObservationIgnored private var deselectedUrls = Set<Int>()
     @ObservationIgnored private var isProcessing = false
     @ObservationIgnored private var failure: ReviewFailure?
     @ObservationIgnored private var isFinished = false
@@ -36,22 +36,44 @@ final class SubmissionReviewViewModel {
     }
 
     func load() async {
-        guard submission == nil else {
-            return
-        }
         do {
-            guard let loaded = try await moderationRepository.submissionsPublisher().values.first(where: { _ in return true })?
-                .first(where: { return $0.id == submissionId }) else {
-                submissionReviewUiState = .error
-                return
+            for try await loaded in moderationRepository.submissionPublisher(id: submissionId).values {
+                guard let loaded, reviewerUid != nil, reviewerUid == moderationRepository.reviewerUid else {
+                    submissionReviewUiState = .error
+                    return
+                }
+                let changed = submission?.photoPaths != loaded.photoPaths
+                submission = loaded
+                if changed {
+                    deselectedUrls.removeAll()
+                    photoUrls = []
+                }
+                if veteranName.isEmpty {
+                    veteranName = (try? await moderationRepository.veteranName(id: loaded.veteranId)) ?? loaded.veteranId
+                }
+                rebuild()
+                if changed { await reloadPhotos() }
             }
-            let name = await VeteranNamesLoader.names(from: veteransRepository)[loaded.veteranId] ?? ""
-            veteranName = name.isBlank ? loaded.veteranId : name
-            photoUrls = try await moderationRepository.resolvePhotoUrls(loaded.photoPaths)
-            submission = loaded
+        } catch {
+            if !Task.isCancelled { submissionReviewUiState = .error }
+        }
+    }
+
+    private func reloadPhotos() async {
+        guard let paths = submission?.photoPaths else { return }
+        do {
+            let urls = try await moderationRepository.resolvePhotoUrls(paths)
+            guard submission?.photoPaths == paths else { return }
+            photoUrls = urls
             rebuild()
         } catch {
-            submissionReviewUiState = .error
+            if !Task.isCancelled { failure = .network; rebuild() }
+        }
+    }
+
+    private var selectedPhotos: [String] {
+        return photoUrls.enumerated().compactMap { index, url in
+            return url.isEmpty || deselectedUrls.contains(index) ? nil : url
         }
     }
 
@@ -61,6 +83,8 @@ final class SubmissionReviewViewModel {
             editedText = text
         case .replyChanged(let text):
             reply = text
+        case .retryPhotos:
+            Task { await reloadPhotos() }
         case .photoToggled(let url):
             if deselectedUrls.contains(url) {
                 deselectedUrls.remove(url)
@@ -88,11 +112,12 @@ final class SubmissionReviewViewModel {
         guard let submission else {
             return
         }
+        guard photoUrls.count == submission.photoPaths.count, !(editedText ?? submission.text).isBlank || !selectedPhotos.isEmpty else { return }
         let approval = SubmissionApproval(
             submission: submission,
             editedText: editedText ?? submission.text,
-            approvedPhotoUrls: photoUrls.filter { return !deselectedUrls.contains($0) },
-            photoCaption: L10n.string("from_family_archive"),
+            approvedPhotoUrls: selectedPhotos,
+            photoCaption: String(localized: "from_family_archive", bundle: Bundle.main.path(forResource: "ru", ofType: "lproj").flatMap { return Bundle(path: $0) } ?? .main),
             reply: reply ?? submission.reply
         )
         runDecision { [moderationRepository] in
@@ -137,7 +162,7 @@ final class SubmissionReviewViewModel {
             rewards: RewardsParser.parse(veteran.rewards).map { return L10n.string($0.reward.nameResource) },
             cardMaterials: veteran.veteransInfo.filter { return !VeteranInfoFormat.isMedia($0) },
             submissionText: text,
-            photoUrls: photoUrls.filter { return !deselectedUrls.contains($0) }
+            photoUrls: selectedPhotos
         )
     }
 
@@ -175,7 +200,7 @@ final class SubmissionReviewViewModel {
             date: DisplayDate.text(fromMilliseconds: submission.createdAt),
             text: editedText ?? submission.text,
             reply: reply ?? submission.reply,
-            photos: photoUrls.map { return ReviewPhotoUi(url: $0, isSelected: !deselectedUrls.contains($0)) },
+            photos: photoUrls.enumerated().map { index, url in return ReviewPhotoUi(id: index, url: url, isSelected: !url.isEmpty && !deselectedUrls.contains(index)) },
             status: submission.status,
             isProcessing: isProcessing,
             failure: failure,

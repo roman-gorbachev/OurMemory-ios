@@ -27,17 +27,21 @@ final class AdminsDataSourceImpl: AdminsDataSource {
     }
 
     func accountEmailsPublisher() -> AnyPublisher<[String: String], Error> {
-        return root.child(DatabaseNodes.accounts).valuePublisher()
-            .map { snapshot in
-                var emails: [String: String] = [:]
-                for account in snapshot.childSnapshots {
-                    if let uid = account.childSnapshot(forPath: Self.uidField).value as? String {
-                        emails[uid] = account.childSnapshot(forPath: Self.emailField).value as? String ?? ""
-                    }
+        let accounts = root.child(DatabaseNodes.accounts)
+        return adminUidsPublisher().combineLatest(superAdminUidsPublisher())
+            .map { admins, supers -> AnyPublisher<[String: String], Error> in
+                let requests = admins.union(supers).map { uid in
+                    return accounts.queryOrdered(byChild: Self.uidField).queryEqual(toValue: uid)
+                        .valuePublisher().map { snapshot in
+                            return (uid, snapshot.childSnapshots.first?.childSnapshot(forPath: Self.emailField).value as? String ?? "")
+                        }
                 }
-                return emails
-            }
-            .eraseToAnyPublisher()
+                return Publishers.MergeMany(requests).scan([String: String]()) { prior, entry in
+                    var next = prior
+                    next[entry.0] = entry.1
+                    return next
+                }.prepend([:]).eraseToAnyPublisher()
+            }.switchToLatest().eraseToAnyPublisher()
     }
 
     func findUid(email: String) async throws -> String? {

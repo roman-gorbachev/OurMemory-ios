@@ -13,6 +13,12 @@ final class FakeModerationDataSource: ModerationDataSource {
         self.items = CurrentValueSubject(items)
     }
 
+    func veteranName(id: String) async throws -> String { return id }
+
+    func submissionPublisher(id: String) -> AnyPublisher<SubmissionDto?, Error> {
+        return submissionsPublisher().map { items in return items.first { return $0.id == id } }.eraseToAnyPublisher()
+    }
+
     func submissionsPublisher() -> AnyPublisher<[SubmissionDto], Error> {
         return items.eraseToAnyPublisher()
     }

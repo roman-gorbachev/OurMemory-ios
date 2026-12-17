@@ -12,6 +12,12 @@ final class ModerationRepositoryImpl: ModerationRepository {
 
     var reviewerUid: String? { return dataSource.reviewerUid }
 
+    func veteranName(id: String) async throws -> String { return try await dataSource.veteranName(id: id) }
+
+    func submissionPublisher(id: String) -> AnyPublisher<Submission?, Error> {
+        return dataSource.submissionPublisher(id: id).map { return $0?.toDomainModel() }.eraseToAnyPublisher()
+    }
+
     func submissionsPublisher() -> AnyPublisher<[Submission], Error> {
         return dataSource.submissionsPublisher()
             .map { items in
@@ -34,7 +40,11 @@ final class ModerationRepositoryImpl: ModerationRepository {
         let dataSource = dataSource
         return try await withThrowingTaskGroup(of: (Int, String).self) { group in
             for (index, path) in photoPaths.enumerated() {
-                group.addTask { return (index, try await dataSource.resolvePhotoUrl(path)) }
+                group.addTask { do { return (index, try await dataSource.resolvePhotoUrl(path)) }
+                    catch {
+                        try Task.checkCancellation()
+                        return (index, "")
+                    } }
             }
             var urls = Array(repeating: "", count: photoPaths.count)
             for try await (index, url) in group {

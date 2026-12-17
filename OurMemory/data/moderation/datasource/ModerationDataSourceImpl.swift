@@ -23,6 +23,25 @@ final class ModerationDataSourceImpl: ModerationDataSource {
 
     var reviewerUid: String? { return auth.currentUser?.uid }
 
+    func veteranName(id: String) async throws -> String {
+        guard FirebaseKeyValidator.isValid(id) else { throw CocoaError(.coderReadCorrupt) }
+        let name = try await root.child(DatabaseNodes.veterans).child(VeteranKeys.forId(id)).child("name").getData()
+        return name.value as? String ?? id
+    }
+
+    func submissionPublisher(id: String) -> AnyPublisher<SubmissionDto?, Error> {
+        guard FirebaseKeyValidator.isValid(id) else {
+            return Fail(error: CocoaError(.coderReadCorrupt)).eraseToAnyPublisher()
+        }
+        return submissionsReference.child(id).valuePublisher()
+            .tryMap { snapshot -> SubmissionDto? in
+                guard snapshot.exists() else { return nil }
+                let dto = try snapshot.data(as: SubmissionDto.self)
+                guard dto.id == snapshot.key else { throw CocoaError(.coderReadCorrupt) }
+                return dto
+            }.eraseToAnyPublisher()
+    }
+
     func submissionsPublisher() -> AnyPublisher<[SubmissionDto], Error> {
         return submissionsReference.valuePublisher()
             .map { return $0.childrenAs(SubmissionDto.self) }
@@ -45,10 +64,14 @@ final class ModerationDataSourceImpl: ModerationDataSource {
     }
 
     private func decide(id: String, reply: String, approval: SubmissionApproval?) async throws {
-        guard let uid = auth.currentUser?.uid, !id.isBlank else {
+        guard let uid = auth.currentUser?.uid, FirebaseKeyValidator.isValid(id) else {
             throw ModerationError.permissionDenied
         }
-        let decision = approval.map { return AnyHashable($0) } ?? AnyHashable(reply)
+        if let approval, !FirebaseKeyValidator.isValid(approval.submission.veteranId) { throw CocoaError(.coderReadCorrupt) }
+        let fields = approval.map { item in
+            return ["approve", item.submission.veteranId, item.editedText, item.photoCaption, reply] + item.approvedPhotoUrls
+        } ?? ["reject", reply]
+        let decision = try JSONEncoder().encode(fields).base64EncodedString()
         let operation = pending.operation(uid: uid, id: id, decision: decision)
         let submission = "\(DatabaseNodes.submissions)/\(id)"
         let receipt = "ReviewReceipts/\(id)"
@@ -90,17 +113,19 @@ final class ModerationDataSourceImpl: ModerationDataSource {
                     throw ModerationError.veteranNotFound(approval.submission.veteranId)
                 }
                 guard try await version() == before else { continue }
+                let info = card.childSnapshot(forPath: Self.veteransInfoField)
+                guard !info.exists() || info.value is [String] else { throw CocoaError(.coderReadCorrupt) }
                 updates = ApprovalUpdates.updates(
                     for: approval,
                     currentInfo: card.childSnapshot(forPath: Self.veteransInfoField).childStrings,
-                    reviewer: auth.currentUser?.email ?? "",
+                    reviewer: "",
                     reviewedAt: ServerValue.timestamp()
                 )
                 updates["EditVersions/\(veteran)"] = before + 1
             } else {
                 updates = [
                     "\(submission)/status": SubmissionStatusValues.rejected,
-                    "\(submission)/reviewedBy": auth.currentUser?.email ?? "",
+                    "\(submission)/reviewedBy": "",
                     "\(submission)/reviewedAt": ServerValue.timestamp(),
                     "\(submission)/reply": reply.trimmingCharacters(in: .whitespacesAndNewlines)
                 ]

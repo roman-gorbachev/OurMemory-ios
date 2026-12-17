@@ -24,6 +24,7 @@ struct AdminHomeRoute: View {
                     }
                 }
             }
+            .refreshable { await viewModel.loadContentCounts() }
             .task { await viewModel.loadContentCounts() }
     }
 }

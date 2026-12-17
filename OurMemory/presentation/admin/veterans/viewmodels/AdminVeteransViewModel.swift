@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 @Observable
 final class AdminVeteransViewModel {
@@ -20,9 +21,19 @@ final class AdminVeteransViewModel {
         self.editorial = editorial
     }
 
+    @ObservationIgnored private var marks: AnyCancellable?
+
     func load() async {
         do {
-            colors = try await editorial.colors()
+            if marks == nil {
+                marks = editorial.colors().sink(receiveCompletion: { [weak self] _ in
+                    self?.marks = nil
+                    self?.colorError = true
+                }, receiveValue: { [weak self] values in
+                    self?.colors = values
+                    self?.rebuild()
+                })
+            }
             veterans = try await veteransRepository.allVeterans()
             rebuild()
         } catch {

@@ -1,5 +1,6 @@
 import FirebaseDatabase
 import Foundation
+import Combine
 
 final class VeteranEditorialDataSource {
     private static let notes = "VeteranAdminNotes"
@@ -51,8 +52,13 @@ final class VeteranEditorialDataSource {
         return VeteranEditorial(comment: note.value as? String ?? "", links: entries)
     }
 
-    func colors() async throws -> [String: String] {
-        let snapshot = try await root.child(Self.notes).getData()
+    func colors() -> AnyPublisher<[String: String], Error> {
+        return root.child(Self.notes).valuePublisher().map { snapshot in
+            return Self.decodeColors(snapshot)
+        }.eraseToAnyPublisher()
+    }
+
+    private static func decodeColors(_ snapshot: DataSnapshot) -> [String: String] {
         var result: [String: String] = [:]
         for note in snapshot.childSnapshots {
             result[String(note.key.dropFirst("veteran".count))] = note.childSnapshot(forPath: "color").value as? String

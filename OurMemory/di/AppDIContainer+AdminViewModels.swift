@@ -8,11 +8,7 @@ extension AppDIContainer {
     func buildAdminHomeViewModel() -> AdminHomeViewModel {
         return AdminHomeViewModel(
             authRepository: authRepository,
-            feedbackRepository: feedbackRepository,
-            moderationRepository: moderationRepository,
-            veteransRepository: veteransRepository,
-            burialsRepository: burialsRepository,
-            toursRepository: toursRepository
+            counts: counts
         )
     }
 

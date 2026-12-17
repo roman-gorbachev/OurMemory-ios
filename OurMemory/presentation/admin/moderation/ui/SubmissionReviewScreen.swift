@@ -8,6 +8,9 @@ struct SubmissionReviewScreen: View {
     let data: SubmissionReviewUiData
     let onAction: (SubmissionReviewUserAction) -> Void
 
+    @State private var confirmPartial = false
+    private var missing: Bool { return data.photos.contains { return $0.url.isEmpty } }
+
     var body: some View {
         return Form {
             Section {
@@ -27,7 +30,7 @@ struct SubmissionReviewScreen: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: Spacing.m) {
                             ForEach(data.photos) { photo in
-                                photoTile(photo)
+                                if !photo.url.isEmpty { photoTile(photo) }
                             }
                         }
                         .padding(.horizontal, Spacing.xl)
@@ -35,6 +38,7 @@ struct SubmissionReviewScreen: View {
                     .listRowInsets(EdgeInsets(top: Spacing.l, leading: 0, bottom: Spacing.l, trailing: 0))
                 }
             }
+            if missing { Button("reload_photos") { onAction(.retryPhotos) } }
             aiSections
             Section {
                 TextField("comment_for_author", text: Binding(get: { return data.reply }, set: { onAction(.replyChanged($0)) }), axis: .vertical)
@@ -45,11 +49,12 @@ struct SubmissionReviewScreen: View {
             }
             Section {
                 Button {
-                    onAction(.approve)
+                    if missing { confirmPartial = true } else { onAction(.approve) }
                 } label: {
                     Label("approve", systemImage: "checkmark.circle.fill")
                         .frame(maxWidth: .infinity)
                 }
+                .disabled(data.text.isBlank && !data.photos.contains { return $0.isSelected })
                 Button(role: .destructive) {
                     onAction(.reject)
                 } label: {
@@ -57,6 +62,10 @@ struct SubmissionReviewScreen: View {
                         .frame(maxWidth: .infinity)
                 }
             }
+        }
+        .alert("missing_photos", isPresented: $confirmPartial) {
+            Button("approve") { onAction(.approve) }
+            Button("cancel", role: .cancel) {}
         }
         .disabled(!data.isEditable)
         .overlay {
@@ -161,7 +170,7 @@ struct SubmissionReviewScreen: View {
 
     private func photoTile(_ photo: ReviewPhotoUi) -> some View {
         return Button {
-            onAction(.photoToggled(photo.url))
+            onAction(.photoToggled(photo.id))
         } label: {
             RemoteImage(url: photo.url)
                 .frame(width: Self.photoSize, height: Self.photoSize)
