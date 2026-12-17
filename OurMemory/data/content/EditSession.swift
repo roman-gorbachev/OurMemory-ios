@@ -100,7 +100,7 @@ final class EditSession {
         unsafeCollections = Set(original.keys.filter { field in
             if field == "stops" {
                 guard let stops = original[field] as? [Fields] else { return true }
-                return stops.contains { return ($0["burialId"] as? String)?.isBlank != false }
+                return stops.contains { return !StopSources.canEdit($0, languages: Self.languages) }
             }
             return field.hasSuffix("veteransInfo") && !(original[field] is [String])
         })
@@ -239,6 +239,9 @@ final class EditSession {
             if changes["stops"] != nil, !equal(original["stops"], latest["stops"]) {
                 guard let beforeStops = original["stops"] as? [Fields],
                       let afterStops = latest["stops"] as? [Fields] else { throw CocoaError(.coderReadCorrupt) }
+                guard afterStops.allSatisfy({ return StopSources.canEdit($0, languages: Self.languages) }) else {
+                    throw CocoaError(.coderReadCorrupt)
+                }
                 let indices = try StopSources.rebase(
                     beforeStops.map { return $0["burialId"] as? String ?? "" },
                     afterStops.map { return $0["burialId"] as? String ?? "" },
