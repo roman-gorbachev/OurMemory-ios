@@ -11,6 +11,7 @@ final class SubmissionReviewViewModel {
     @ObservationIgnored private let analysisRepository: SubmissionAnalysisRepository
     @ObservationIgnored private var submission: Submission?
     @ObservationIgnored private var veteranName = ""
+    @ObservationIgnored private var analysisTask: Task<Void, Never>?
     @ObservationIgnored private var photoTask: Task<Void, Never>?
     @ObservationIgnored private var photoUrls: [String] = []
     @ObservationIgnored private var editedText: String?
@@ -36,17 +37,33 @@ final class SubmissionReviewViewModel {
         self.analysisRepository = analysisRepository
     }
 
+    private var hasReviewer: Bool {
+        return reviewerUid != nil && moderationRepository.reviewerUid == reviewerUid
+    }
+
+    private func resetAnalysis() {
+        analysisTask?.cancel()
+        analysisTask = nil
+        isAnalyzing = false
+        analysisFailed = false
+        analysis = nil
+    }
+
     func load() async {
-        defer { photoTask?.cancel() }
+        defer {
+            photoTask?.cancel()
+            resetAnalysis()
+        }
         do {
             for try await loaded in moderationRepository.submissionPublisher(id: submissionId).values {
-                guard let loaded, reviewerUid != nil, reviewerUid == moderationRepository.reviewerUid else {
+                guard let loaded, hasReviewer else {
                     submission = nil
                     photoTask?.cancel()
                     submissionReviewUiState = .error
                     return
                 }
                 let changed = submission?.photoPaths != loaded.photoPaths
+                if submission != loaded { resetAnalysis() }
                 submission = loaded
                 if changed {
                     deselectedIndices.removeAll()
@@ -66,12 +83,15 @@ final class SubmissionReviewViewModel {
                 }
             }
         } catch {
-            if !Task.isCancelled { submissionReviewUiState = .error }
+            if !Task.isCancelled {
+                submission = nil
+                submissionReviewUiState = .error
+            }
         }
     }
 
     private func reloadPhotos() async {
-        guard let paths = submission?.photoPaths else { return }
+        guard hasReviewer, let paths = submission?.photoPaths else { return }
         do {
             let urls = try await moderationRepository.resolvePhotoUrls(paths)
             guard !Task.isCancelled, submission?.photoPaths == paths else { return }
@@ -89,14 +109,22 @@ final class SubmissionReviewViewModel {
     }
 
     func onAction(_ action: SubmissionReviewUserAction) {
+        guard hasReviewer else {
+            submissionReviewUiState = .error
+            return
+        }
         switch action {
         case .textChanged(let text):
+            resetAnalysis()
             editedText = text
         case .replyChanged(let text):
             reply = text
         case .retryPhotos:
-            Task { await reloadPhotos() }
+            resetAnalysis()
+            photoTask?.cancel()
+            photoTask = Task { [weak self] in await self?.reloadPhotos() }
         case .photoToggled(let index):
+            resetAnalysis()
             if deselectedIndices.contains(index) {
                 deselectedIndices.remove(index)
             } else {
@@ -144,18 +172,23 @@ final class SubmissionReviewViewModel {
     }
 
     private func analyze() {
-        guard let submission, !isAnalyzing else {
+        guard let submission, submission.status == .pending, !isAnalyzing, !isProcessing else {
             return
         }
         isAnalyzing = true
         analysisFailed = false
         rebuild()
         let text = editedText ?? submission.text
-        Task {
+        analysisTask = Task {
             do {
                 let veteran = try await veteransRepository.originalVeterans().first { return $0.id == submission.veteranId }
-                analysis = try await analysisRepository.analyze(analysisInput(veteran: veteran ?? Veteran(), text: text))
+                try Task.checkCancellation()
+                guard hasReviewer else { throw ModerationError.permissionDenied }
+                let result = try await analysisRepository.analyze(analysisInput(veteran: veteran ?? Veteran(), text: text))
+                guard !Task.isCancelled else { return }
+                analysis = result
             } catch {
+                guard !Task.isCancelled else { return }
                 analysisFailed = true
             }
             isAnalyzing = false
@@ -178,15 +211,16 @@ final class SubmissionReviewViewModel {
     }
 
     private func runDecision(_ decision: @escaping () async throws -> Void) {
-        guard !isProcessing else {
+        guard !isProcessing, submission?.status == .pending else {
             return
         }
+        resetAnalysis()
         isProcessing = true
         failure = nil
         rebuild()
         Task {
             do {
-                guard moderationRepository.reviewerUid == reviewerUid else { throw ModerationError.permissionDenied }
+                guard hasReviewer else { throw ModerationError.permissionDenied }
                 try await decision()
                 isFinished = true
             } catch ModerationError.alreadyReviewed {
@@ -202,6 +236,10 @@ final class SubmissionReviewViewModel {
     }
 
     private func rebuild() {
+        guard hasReviewer else {
+            submissionReviewUiState = .error
+            return
+        }
         guard let submission else {
             return
         }
