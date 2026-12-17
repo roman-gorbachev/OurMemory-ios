@@ -1,4 +1,5 @@
 #if EMULATOR
+import FirebaseAppCheck
 import FirebaseAuth
 import Foundation
 import FirebaseCore
@@ -6,6 +7,18 @@ import FirebaseDatabase
 import FirebaseStorage
 
 enum FirebaseEmulatorSetup {
+    private nonisolated final class LocalProvider: NSObject, AppCheckProviderFactory, AppCheckProvider {
+        func createProvider(with app: FirebaseApp) -> AppCheckProvider? {
+            precondition(app.options.projectID == "demo-ourmemory")
+            return self
+        }
+
+        func getToken(completion handler: @escaping (AppCheckToken?, Error?) -> Void) {
+            handler(AppCheckToken(token: "demo-ourmemory", expirationDate: .distantFuture), nil)
+        }
+    }
+
+    private static let installProvider: Void = AppCheck.setAppCheckProviderFactory(LocalProvider())
     private static let host = "127.0.0.1"
     private static let authPort = 9099
     private static let databasePort = 9000
@@ -13,6 +26,7 @@ enum FirebaseEmulatorSetup {
     private static let project = "demo-ourmemory"
 
     private static func options() -> FirebaseOptions {
+        _ = installProvider
         let options = FirebaseOptions(googleAppID: "1:123456789:ios:abcdef1234567890", gcmSenderID: "123456789")
         options.projectID = project
         options.apiKey = "demo-ourmemory"

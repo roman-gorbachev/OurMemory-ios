@@ -63,6 +63,7 @@ def verify():
         "Accounts": {f"synthetic{i}": {"uid": f"synthetic{i}", "email": f"demo{i}@example.test"} for i in range(200)},
     }
     seed["Burials"]["b1"]["custom"] = {"original": True}
+    seed["Tours"]["t1"]["stops"][0]["translations"] = {"be": {"text": False}, "extra": {"vendor": True}}
     patch(seed)
     patch({f"Admins/{uid}": True, f"SuperAdmins/{uid}": True,
            "VeteranIdSequence": 123,
@@ -85,6 +86,15 @@ def verify():
     patch(decision, admin)
     patch({**decision, "Submissions/s/status": "rejected"}, admin, denied=True)
     print("RTDB contracts passed")
+    for node in ("Veterans", "Burials", "Tours", "Submissions", "Submissions/s", "VeteranIdAliases", "VeteranIdAliases/legacy1"):
+        for shallow in ([False, True] if node in ("Veterans", "Burials", "Tours") else [False]):
+            url = f"http://127.0.0.1:9000/OurMemory/{node}.json?ns={namespace}&auth=" + admin["idToken"]
+            if shallow:
+                url += "&shallow=true"
+            with urlopen(url, timeout=10) as response:
+                body = response.read()
+                assert json.loads(body) is not None
+                print(f"REST {node} shallow={shallow} bytes={len(body)}")
 
 
 def launch():
@@ -107,13 +117,16 @@ def launch():
         import shlex
         command = shlex.join([sys.executable, str(Path(__file__).resolve()), "verify"])
         if "--sdk" in sys.argv:
-            destination = os.getenv("IOS_DESTINATION", "platform=iOS Simulator,name=iPhone Duo")
+            destination = os.getenv("IOS_DESTINATION", "platform=iOS Simulator,name=iPhone 18 Pro")
             if not destination.startswith("platform=iOS Simulator,"):
                 sys.exit("Simulator destination required")
+            iterations = int(os.getenv("IOS_TEST_ITERATIONS", "1"))
+            repeat = ["-test-iterations", str(iterations)] if iterations > 1 else []
             command += " && cd " + shlex.quote(str(root)) + " && " + shlex.join([
                 "xcodebuild", "-workspace", "OurMemory.xcworkspace", "-scheme", "OurMemoryEmulator",
                 "-configuration", "Emulator", "-destination", destination,
-                "-disableAutomaticPackageResolution", "-only-testing:OurMemoryIntegrationTests", "test"])
+                "-disableAutomaticPackageResolution", "-jobs", "2", "ONLY_ACTIVE_ARCH=YES", "-only-testing:OurMemoryIntegrationTests",
+                *repeat, "test"])
         elif "--interactive" in sys.argv:
             command += " && echo 'Press Enter to stop' && read answer"
         subprocess.run(["firebase", "emulators:exec", "--only", "auth,database,storage", "--project", project, command],
