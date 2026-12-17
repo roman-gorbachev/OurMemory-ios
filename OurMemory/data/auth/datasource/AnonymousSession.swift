@@ -8,6 +8,8 @@ final class AnonymousSession {
         self.auth = auth
     }
 
+    var uid: String? { return auth.currentUser?.uid }
+
     func ensureSignedIn() async throws -> String {
         if let user = auth.currentUser {
             return user.uid

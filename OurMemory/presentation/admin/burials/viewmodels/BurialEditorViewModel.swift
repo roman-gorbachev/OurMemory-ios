@@ -2,6 +2,7 @@ import Foundation
 
 @Observable
 final class BurialEditorViewModel {
+    @ObservationIgnored private let media = DraftMediaStore()
     private static let mediaFolder = "burials"
 
     private(set) var burialEditorUiState = BurialEditorUiState.loading
@@ -68,6 +69,7 @@ final class BurialEditorViewModel {
     }
 
     func onAction(_ action: BurialEditorUserAction) {
+        guard !status.isSaving else { return }
         switch action {
         case .languageChanged(let value):
             update { $0.language = value }
@@ -112,21 +114,11 @@ final class BurialEditorViewModel {
     }
 
     private func uploadPhoto(_ data: Data) {
-        guard let form, !status.isUploading else {
-            return
-        }
-        status.uploads += 1
-        status.failure = nil
-        rebuild()
-        let folder = "\(Self.mediaFolder)/\(form.id)"
-        Task {
-            do {
-                let url = try await mediaRepository.uploadPhoto(data, folder: folder)
-                update { $0.photo = url }
-            } catch {
-                status.failure = EditorFailure(uploadError: error)
-            }
-            status.uploads -= 1
+        do {
+            let token = try media.photo(data)
+            update { $0.photo = token }
+        } catch {
+            status.failure = EditorFailure(uploadError: error)
             rebuild()
         }
     }
@@ -140,6 +132,9 @@ final class BurialEditorViewModel {
         rebuild()
         Task {
             do {
+                try edits?.verifyOwner()
+                var form = form
+                form.photo = try await media.resolve(form.photo, using: mediaRepository, folder: Self.mediaFolder + "/" + form.id)
                 if let edits {
                     try await edits.save("Burials/" + form.id, form.toBurial())
                     burialsRepository.invalidate()

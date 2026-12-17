@@ -39,6 +39,7 @@ struct TourEditorRoute: View {
             ErrorView()
         case .editing(let data):
             TourEditorScreen(data: data, onAction: viewModel.onAction)
+                .disabled(data.status.isSaving)
                 .toolbar {
                     EditorToolbar(status: data.status, canSave: data.canSave) { viewModel.onAction(.save) }
                 }

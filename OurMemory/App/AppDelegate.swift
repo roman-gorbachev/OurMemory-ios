@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        try? FileManager.default.removeItem(at: AudioFileCopier.directory)
         YMKMapKit.setApiKey(AppConfig.mapKitApiKey)
         YMKMapKit.sharedInstance().onStart()
         UNUserNotificationCenter.current().delegate = self

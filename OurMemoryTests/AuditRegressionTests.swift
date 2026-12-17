@@ -23,6 +23,12 @@ final class AuditRegressionTests: XCTestCase {
         }
     }
 
+    func testRepeatedStopsKeepDistinctKeys() {
+        let keys = TourStopKey.keys(["a", "b", "a"])
+        XCTAssertNotEqual(keys.first, keys.last)
+        XCTAssertEqual(Set(keys), Set(TourStopKey.keys(["b", "a", "a"])))
+    }
+
     func testMedia() {
         XCTAssertTrue(VeteranInfoFormat.isMedia("https://example.org/a|caption"))
         XCTAssertFalse(VeteranInfoFormat.isMedia("Source https://example.org"))

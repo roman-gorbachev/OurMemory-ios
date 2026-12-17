@@ -32,6 +32,7 @@ struct VeteranEditorRoute: View {
             ErrorView()
         case .editing(let data):
             VeteranEditorForm(data: data, onAction: viewModel.onAction)
+                .disabled(data.status.isSaving)
                 .toolbar {
                     EditorToolbar(status: data.status, canSave: data.canSave) { viewModel.onAction(.save) }
                 }

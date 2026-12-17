@@ -17,7 +17,17 @@ final class TourViewModel {
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
     @ObservationIgnored private var loadedTour: (title: String, description: String, stops: [TourStopUi])?
     @ObservationIgnored private var selectedStopIndex: Int?
-    @ObservationIgnored private var visitedStops = Set<Int>()
+    @ObservationIgnored private var visited = Set<TourStopKey>()
+    @ObservationIgnored private var keys: [TourStopKey] = []
+    var offerMigration = false
+
+    func migrate(_ accept: Bool) {
+        guard let old = tourProgressRepository.legacy(tourId) else { return }
+        let selected = keys.enumerated().compactMap { index, key in
+            return old.contains(index) ? key : nil
+        }
+        tourProgressRepository.migrate(tourId, keys: accept ? Set(selected) : [])
+    }
 
     init(
         tourId: String,
@@ -57,6 +67,11 @@ final class TourViewModel {
             }
             let burialsById = Dictionary(try await burials.map { return ($0.id, $0) }) { first, _ in return first }
             let veteransByBurial = Dictionary(grouping: try await veterans.filter { return !$0.burialId.isBlank }) { return $0.burialId }
+            keys = TourStopKey.keys(tour.stops.map(\.burialId)).filter { key in
+                guard let burial = burialsById[key.burialId] else { return false }
+                return burial.latitude != 0 || burial.longitude != 0
+            }
+            offerMigration = tourProgressRepository.legacy(tourId) != nil
             let stops = tour.stops
                 .compactMap { stop -> (TourStop, Burial)? in
                     guard let burial = burialsById[stop.burialId], burial.latitude != 0 || burial.longitude != 0 else {
@@ -92,7 +107,8 @@ final class TourViewModel {
         case .stopAudioTapped(let index):
             toggleAudio(at: index)
         case .stopVisitedToggled(let index):
-            tourProgressRepository.toggleStop(tourId: tourId, stopIndex: index)
+            guard keys.indices.contains(index) else { return }
+            tourProgressRepository.toggleStop(tourId: tourId, key: keys[index])
         case .resetProgress:
             tourProgressRepository.reset(tourId: tourId)
         }
@@ -107,7 +123,7 @@ final class TourViewModel {
             .map { [tourId] in return $0[tourId] ?? [] }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] visited in
-                self?.visitedStops = visited
+                self?.visited = visited
                 self?.rebuild()
             }
             .store(in: &cancellables)
@@ -117,6 +133,7 @@ final class TourViewModel {
         guard let loadedTour else {
             return
         }
+        let visitedStops = Set(keys.indices.filter { return visited.contains(keys[$0]) })
         tourUiState = .success(data: TourUiData(
             title: loadedTour.title,
             description: loadedTour.description,

@@ -2,6 +2,7 @@ import Foundation
 
 @Observable
 final class VeteranEditorViewModel {
+    @ObservationIgnored private let media = DraftMediaStore()
     private static let mediaFolder = "veterans"
 
     private(set) var veteranEditorUiState = VeteranEditorUiState.loading
@@ -86,6 +87,7 @@ final class VeteranEditorViewModel {
     }
 
     func onAction(_ action: VeteranEditorUserAction) {
+        guard !status.isSaving else { return }
         switch action {
         case .commentChanged(let value):
             update { $0.editorial.comment = value }
@@ -127,9 +129,9 @@ final class VeteranEditorViewModel {
         case .burialChanged(let value):
             update { $0.burialId = value }
         case .portraitPicked(let data):
-            upload({ try await $0.uploadPhoto(data, folder: $1) }) { $0.portrait = $1 }
+            stagePhoto(data) { $0.portrait = $1 }
         case .audioPicked(let url):
-            upload({ try await $0.uploadAudio(fileURL: url, folder: $1) }) { $0.audioUrl = $1 }
+            upload({ try await $0.uploadAudio(fileURL: url, folder: $1) }, copy: url) { $0.audioUrl = $1 }
         case .audioRemoved:
             update { $0.audioUrl = "" }
         case .paragraphAdded:
@@ -140,7 +142,7 @@ final class VeteranEditorViewModel {
             }
         case .mediaPicked(let data):
             let language = form?.language ?? .russian
-            upload({ try await $0.uploadPhoto(data, folder: $1) }) { form, url in
+            stagePhoto(data) { form, url in
                 var text = form.text(in: language)
                 text.entries.append(InfoEntry(id: UUID(), kind: .media(url: url, caption: "")))
                 form.setText(text, in: language)
@@ -171,7 +173,9 @@ final class VeteranEditorViewModel {
             }
             runWrite {
                 var draft = form
+                try self.edits?.verifyOwner()
                 draft.id = try await self.ensureId()
+                draft = try await self.resolveMedia(draft)
                 let veteran = draft.toVeteran()
                 let metadata = draft.editorial.matching(veteran)
                 if let edits = self.edits {
@@ -205,25 +209,49 @@ final class VeteranEditorViewModel {
         rebuild()
     }
 
-    private func upload(
-        _ request: @escaping (MediaRepository, String) async throws -> String,
-        apply: @escaping (inout VeteranForm, String) -> Void
-    ) {
-        guard form != nil else { return }
-        status.uploads += 1
-        status.failure = nil
-        rebuild()
-        Task {
-            do {
-                let id = try await ensureId()
-                let url = try await request(mediaRepository, "\(Self.mediaFolder)/\(id)")
-                update { apply(&$0, url) }
-            } catch {
-                status.failure = EditorFailure(uploadError: error)
-            }
-            status.uploads -= 1
+    private func stagePhoto(_ data: Data, apply: (inout VeteranForm, String) -> Void) {
+        do {
+            let token = try media.photo(data)
+            update { apply(&$0, token) }
+        } catch {
+            status.failure = EditorFailure(uploadError: error)
             rebuild()
         }
+    }
+
+    private func upload(
+        _ request: @escaping (MediaRepository, String) async throws -> String,
+        copy: URL? = nil,
+        apply: @escaping (inout VeteranForm, String) -> Void
+    ) {
+        let token = media.add(request, copy: copy)
+        update { apply(&$0, token) }
+    }
+
+    private func resolveMedia(_ input: VeteranForm) async throws -> VeteranForm {
+        var draft = input
+        let folder = Self.mediaFolder + "/" + draft.id
+        draft.portrait = try await media.resolve(draft.portrait, using: mediaRepository, folder: folder)
+        draft.audioUrl = try await media.resolve(draft.audioUrl, using: mediaRepository, folder: folder)
+        var additions: [String] = []
+        for language in [AppLanguage.russian] + Array(draft.translations.keys) {
+            var text = draft.text(in: language)
+            var existing = Set<String>()
+            for index in text.entries.indices {
+                guard case .media(let token, let caption) = text.entries[index].kind else { continue }
+                let url = try await media.resolve(token, using: mediaRepository, folder: folder)
+                if language == .russian, token != url { additions.append(url) }
+                text.entries[index].kind = .media(url: url, caption: caption)
+                existing.insert(url)
+            }
+            if language != .russian, !text.isEmpty {
+                for url in additions where existing.insert(url).inserted {
+                    text.entries.append(InfoEntry(id: UUID(), kind: .media(url: url, caption: "")))
+                }
+            }
+            draft.setText(text, in: language)
+        }
+        return draft
     }
 
     private func ensureId() async throws -> String {

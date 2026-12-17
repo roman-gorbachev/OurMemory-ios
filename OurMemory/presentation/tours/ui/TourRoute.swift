@@ -10,6 +10,10 @@ struct TourRoute: View {
     var body: some View {
         return content
             .navigationBarTitleDisplayMode(.inline)
+            .alert("legacy_progress", isPresented: $viewModel.offerMigration) {
+                Button("transfer_progress") { viewModel.migrate(true) }
+                Button("cancel", role: .cancel) { viewModel.migrate(false) }
+            }
             .task { await viewModel.load() }
     }
 

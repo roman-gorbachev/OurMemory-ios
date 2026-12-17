@@ -12,7 +12,7 @@ final class EditSession {
     private let currentUid: () -> String?
     private var unsafeCollections = Set<String>()
 
-    private func verifyOwner() throws {
+    func verifyOwner() throws {
         guard let owner, owner == currentUid() else {
             throw CocoaError(.fileWriteNoPermission)
         }

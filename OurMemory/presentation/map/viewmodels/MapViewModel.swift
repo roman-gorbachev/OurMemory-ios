@@ -22,7 +22,7 @@ final class MapViewModel {
     @ObservationIgnored private var burials: [Burial] = []
     @ObservationIgnored private var veteransByBurial: [String: [Veteran]] = [:]
     @ObservationIgnored private var tours: [TourSummaryUi] = []
-    @ObservationIgnored private var progress: [String: Set<Int>] = [:]
+    @ObservationIgnored private var progress: [String: Set<TourStopKey>] = [:]
     @ObservationIgnored private var resolvedPhotos: [String: String] = [:]
     @ObservationIgnored private var selectedBurialId: String?
     @ObservationIgnored private var selectedDetails: BurialDetailsUi?
@@ -45,6 +45,8 @@ final class MapViewModel {
         observeMapUiState()
     }
 
+    @ObservationIgnored private var stopKeys: [String: Set<TourStopKey>] = [:]
+
     func load() async {
         guard !isLoaded else {
             return
@@ -55,9 +57,13 @@ final class MapViewModel {
             let loadedTours = (try? await toursRepository.allTours()) ?? []
             burials = try await loadedBurials.filter { return $0.latitude != 0 || $0.longitude != 0 }
             veteransByBurial = Dictionary(grouping: try await loadedVeterans.filter { return !$0.burialId.isBlank }) { return $0.burialId }
+            let visible = Set(burials.map(\.id))
+            for tour in loadedTours {
+                stopKeys[tour.id] = Set(TourStopKey.keys(tour.stops.map(\.burialId)).filter { return visible.contains($0.burialId) })
+            }
             tours = loadedTours
                 .filter { return !$0.stops.isEmpty }
-                .map { return TourSummaryUi(id: $0.id, title: $0.title, description: $0.description, stopsCount: $0.stops.count) }
+                .map { return TourSummaryUi(id: $0.id, title: $0.title, description: $0.description, stopsCount: self.stopKeys[$0.id]?.count ?? 0) }
             if let focused = burials.first(where: { return $0.id == focusedBurialId }) {
                 initialCamera = MapCamera(latitude: focused.latitude, longitude: focused.longitude, zoom: Self.focusedZoom)
             }
@@ -150,7 +156,7 @@ final class MapViewModel {
             categories: categories,
             tours: tours.map { tour in
                 var summary = tour
-                summary.visitedCount = (progress[tour.id] ?? []).filter { return $0 < tour.stopsCount }.count
+                summary.visitedCount = (progress[tour.id] ?? []).intersection(stopKeys[tour.id] ?? []).count
                 return summary
             }
         ))

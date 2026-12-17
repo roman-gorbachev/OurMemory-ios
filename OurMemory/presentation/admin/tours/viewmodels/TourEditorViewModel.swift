@@ -2,6 +2,7 @@ import Foundation
 
 @Observable
 final class TourEditorViewModel {
+    @ObservationIgnored private let media = DraftMediaStore()
     private static let mediaFolder = "tours"
     private static let namesSeparator = ", "
 
@@ -78,6 +79,7 @@ final class TourEditorViewModel {
     }
 
     func onAction(_ action: TourEditorUserAction) {
+        guard !status.isSaving else { return }
         switch action {
         case .languageChanged(let value):
             update { $0.language = value }
@@ -105,6 +107,18 @@ final class TourEditorViewModel {
                 return
             }
             runWrite {
+                try self.edits?.verifyOwner()
+                var form = form
+                let folder = Self.mediaFolder + "/" + form.id
+                for index in form.stops.indices {
+                    var stop = form.stops[index]
+                    for language in [AppLanguage.russian] + Array(stop.translations.keys) {
+                        var value = stop.content(in: language)
+                        value.audioUrl = try await self.media.resolve(value.audioUrl, using: self.mediaRepository, folder: folder)
+                        stop.setContent(value, in: language)
+                    }
+                    form.stops[index] = stop
+                }
                 if let edits = self.edits {
                     let indices = form.stops.map { return self.originalStops.firstIndex(of: $0.id) }
                     try await edits.save("Tours/" + form.id, form.toTour(), stopIndices: indices)
@@ -158,21 +172,10 @@ final class TourEditorViewModel {
         guard let form else {
             return
         }
-        let language = form.language
-        status.uploads += 1
-        status.failure = nil
-        rebuild()
-        let folder = "\(Self.mediaFolder)/\(form.id)"
-        Task {
-            do {
-                let url = try await mediaRepository.uploadAudio(fileURL: fileURL, folder: folder)
-                updateStopContent(stopId, in: language) { $0.audioUrl = url }
-            } catch {
-                status.failure = EditorFailure(uploadError: error)
-            }
-            status.uploads -= 1
-            rebuild()
-        }
+        let token = media.add({ repository, folder in
+            return try await repository.uploadAudio(fileURL: fileURL, folder: folder)
+        }, copy: fileURL)
+        updateStopContent(stopId, in: form.language) { $0.audioUrl = token }
     }
 
     private func runWrite(_ write: @escaping () async throws -> Void) {
