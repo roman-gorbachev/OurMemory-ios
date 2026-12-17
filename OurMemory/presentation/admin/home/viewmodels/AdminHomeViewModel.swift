@@ -32,8 +32,16 @@ final class AdminHomeViewModel {
         adminHomeUiData.toursCount = (try? await toursRepository.allTours().count) ?? 0
     }
 
-    func signOut() {
-        authRepository.signOut()
+    var exitFailed = false
+
+    func signOut() -> Bool {
+        do {
+            try authRepository.signOut()
+            return true
+        } catch {
+            exitFailed = true
+            return false
+        }
     }
 
     private func observeAdminHomeUiState(feedbackRepository: FeedbackRepository, moderationRepository: ModerationRepository) {

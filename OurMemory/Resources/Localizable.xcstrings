@@ -1,6 +1,11 @@
 {
   "sourceLanguage": "ru",
   "strings": {
+    "sync_failed": {"extractionState": "manual", "localizations": {"ru": {"stringUnit": {"state": "translated", "value": "Ошибка синхронизации. Повторите попытку."}}, "be": {"stringUnit": {"state": "translated", "value": "Памылка сінхранізацыі. Паспрабуйце яшчэ раз."}}}},
+    "import_favorites": {"extractionState": "manual", "localizations": {"ru": {"stringUnit": {"state": "translated", "value": "Импорт избранного"}}, "be": {"stringUnit": {"state": "translated", "value": "Імпарт абранага"}}}},
+    "continue_login": {"extractionState": "manual", "localizations": {"ru": {"stringUnit": {"state": "translated", "value": "Продолжить вход"}}, "be": {"stringUnit": {"state": "translated", "value": "Працягнуць уваход"}}}},
+    "guest_switch": {"extractionState": "manual", "localizations": {"ru": {"stringUnit": {"state": "translated", "value": "После входа гостевые обращения могут стать недоступны. Они не будут перенесены в аккаунт."}}, "be": {"stringUnit": {"state": "translated", "value": "Пасля ўваходу гасцявыя звароты могуць стаць недаступнымі. Яны не будуць перанесены ў акаўнт."}}}},
+    "exit_failed": {"extractionState": "manual", "localizations": {"ru": {"stringUnit": {"state": "translated", "value": "Не удалось выйти. Повторите попытку."}}, "be": {"stringUnit": {"state": "translated", "value": "Не ўдалося выйсці. Паспрабуйце яшчэ раз."}}}},
     "edit_back": {
       "extractionState": "manual",
       "localizations": {

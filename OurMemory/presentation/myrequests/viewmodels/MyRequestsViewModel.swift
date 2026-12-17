@@ -23,8 +23,11 @@ final class MyRequestsViewModel {
         rebuild()
     }
 
-    func markAllSeen() {
-        myRequestsRepository.markAllSeen()
+    private var active = false
+
+    func setActive(_ value: Bool) {
+        active = value
+        if active, let requests { myRequestsRepository.markSeen(requests) }
     }
 
     private func observeMyRequestsUiState() {
@@ -33,12 +36,14 @@ final class MyRequestsViewModel {
             .sink(
                 receiveCompletion: { [weak self] completion in
                     if case .failure = completion {
+                        self?.requests = nil
                         self?.myRequestsUiState = .error
                     }
                 },
                 receiveValue: { [weak self] requests in
                     self?.requests = requests
                     self?.rebuild()
+                    if self?.active == true { self?.myRequestsRepository.markSeen(requests) }
                 }
             )
             .store(in: &cancellables)

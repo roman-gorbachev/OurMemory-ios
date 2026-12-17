@@ -28,6 +28,9 @@ struct MoreRoute: View {
         self.onAdmin = onAdmin
     }
 
+    @State private var importing = false
+    @State private var selected = Set<String>()
+
     var body: some View {
         return MoreScreen(
             data: viewModel.moreUiData,
@@ -43,6 +46,37 @@ struct MoreRoute: View {
             onAdmin: onAdmin
         )
         .navigationTitle("more")
+        .alert("guest_switch", isPresented: $viewModel.confirmLogin) {
+            Button("cancel", role: .cancel) { Task { await viewModel.confirm(false) } }
+            Button("continue_login") { Task { await viewModel.confirm(true) } }
+        }
+        .alert("exit_failed", isPresented: $viewModel.exitFailed) {}
+        .alert("sync_failed", isPresented: $viewModel.importFailed) {}
+        .toolbar {
+            if viewModel.moreUiData.account != nil {
+                Button("import_favorites") {
+                    selected.removeAll()
+                    viewModel.prepareImport()
+                    importing = true
+                }
+            }
+        }
+        .sheet(isPresented: $importing) {
+            NavigationStack {
+                List(viewModel.options.sorted(), id: \.self, selection: $selected) { id in
+                    Text(verbatim: id)
+                }
+                .environment(\.editMode, .constant(.active))
+                .navigationTitle("import_favorites")
+                .toolbar {
+                    Button("import_favorites") {
+                        importing = false
+                        let ids = selected
+                        Task { await viewModel.importSelected(ids) }
+                    }.disabled(selected.isEmpty)
+                }
+            }
+        }
         .veteranScanner(isPresented: $isScannerPresented, makeViewModel: makeScanViewModel, onVeteranScanned: onVeteranOpen)
     }
 }

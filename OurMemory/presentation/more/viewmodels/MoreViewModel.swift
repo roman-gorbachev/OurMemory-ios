@@ -23,6 +23,28 @@ final class MoreViewModel {
         observeMoreUiState(myRequestsRepository: myRequestsRepository)
     }
 
+    var confirmLogin = false
+    var exitFailed = false
+    var importFailed = false
+    var options = Set<String>()
+    private var importUid: String?
+
+    func prepareImport() {
+        importUid = moreUiData.account?.uid
+        options = visitorAccountRepository.importOptions()
+    }
+
+    func importSelected(_ ids: Set<String>) async {
+        guard let importUid else { return }
+        do { try await visitorAccountRepository.importFavorites(ids, uid: importUid) }
+        catch { importFailed = true }
+    }
+
+    func confirm(_ accept: Bool) async {
+        let success = await visitorAccountRepository.confirmSwitch(accept)
+        signInStatus.send(success || !accept ? .idle : .failed)
+    }
+
     func onAction(_ action: MoreUserAction) {
         switch action {
         case .themeModeChanged(let mode):
@@ -49,13 +71,14 @@ final class MoreViewModel {
         case .googleTokensReceived(let idToken, let accessToken):
             Task {
                 let result = await visitorAccountRepository.signInWithGoogle(idToken: idToken, accessToken: accessToken)
+                if result == .confirmationRequired { confirmLogin = true; return }
                 signInStatus.send(result == .success ? .idle : .failed)
             }
         case .googleSignInFailed(let status):
             signInStatus.send(status)
         case .signOut:
             signInStatus.send(.idle)
-            visitorAccountRepository.signOut()
+            do { try visitorAccountRepository.signOut() } catch { exitFailed = true }
         }
     }
 

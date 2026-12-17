@@ -70,8 +70,7 @@ final class AppDIContainer {
     @ObservationIgnored lazy var settingsRepository: SettingsRepository = SettingsRepositoryImpl(preferences: preferences)
     @ObservationIgnored lazy var myRequestsRepository: MyRequestsRepository = MyRequestsRepositoryImpl(
         dataSource: MyRequestsDataSourceImpl(auth: auth, root: root),
-        seenDataSource: RequestsSeenLocalDataSource(preferences: preferences),
-        now: Date.init
+        seenDataSource: RequestsSeenLocalDataSource(preferences: preferences)
     )
     @ObservationIgnored lazy var feedbackRepository: FeedbackRepository = FeedbackRepositoryImpl(
         dataSource: FeedbackDataSourceImpl(anonymousSession: anonymousSession, root: root)

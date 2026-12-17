@@ -7,6 +7,7 @@ final class FavoritesRepositoryImpl: FavoritesRepository {
     private let remoteDataSource: FavoritesRemoteDataSource
     private let accountDataSource: GoogleAccountDataSource
     private let favoritesSubject = CurrentValueSubject<Set<String>, Never>([])
+    private var writing = Set<String>()
     private var cancellable: AnyCancellable?
 
     init(
@@ -32,10 +33,17 @@ final class FavoritesRepositoryImpl: FavoritesRepository {
     }
 
     func toggle(veteranId: String) async throws {
-        await migrateLocal()
+        let uid = accountDataSource.currentAccount()?.uid
+        guard writing.insert(veteranId).inserted else { return }
+        defer { writing.remove(veteranId) }
+        if uid == nil { await migrateLocal() }
+        guard uid == accountDataSource.currentAccount()?.uid else { throw CancellationError() }
         let isFavorite = !favoritesSubject.value.contains(veteranId)
-        localDataSource.set(veteranId: veteranId, isFavorite: isFavorite)
-        if let uid = accountDataSource.currentAccount()?.uid {
+        guard let uid else {
+            localDataSource.set(veteranId: veteranId, isFavorite: isFavorite)
+            return
+        }
+        do {
             try await remoteDataSource.set(uid: uid, veteranId: veteranId, isFavorite: isFavorite)
         }
     }
@@ -49,6 +57,7 @@ final class FavoritesRepositoryImpl: FavoritesRepository {
     private func observeFavorites() -> AnyPublisher<Set<String>, Never> {
         let local = localDataSource.favoritesPublisher()
         let remote = remoteDataSource
+        let cache = localDataSource
         return accountDataSource.accountPublisher()
             .map { return $0?.uid }
             .removeDuplicates()
@@ -57,7 +66,10 @@ final class FavoritesRepositoryImpl: FavoritesRepository {
                     return local
                 }
                 return remote.favoritesPublisher(uid: uid)
-                    .catch { _ in return local }
+                    .handleEvents(receiveOutput: { cache.cache($0, uid: uid) })
+                    .retry(1)
+                    .catch { _ in return Just(cache.cached(uid: uid)) }
+                    .prepend(cache.cached(uid: uid))
                     .eraseToAnyPublisher()
             }
             .switchToLatest()

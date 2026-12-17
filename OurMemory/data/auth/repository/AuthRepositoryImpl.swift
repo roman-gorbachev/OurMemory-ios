@@ -38,12 +38,12 @@ final class AuthRepositoryImpl: AuthRepository {
         if try await dataSource.isAdmin(uid: user.uid) {
             return .admin
         }
-        dataSource.signOut()
+        try dataSource.signOut()
         return .notAdmin
     }
 
-    func signOut() {
-        dataSource.signOut()
+    func signOut() throws {
+        try dataSource.signOut()
     }
 
     var currentUid: String? {

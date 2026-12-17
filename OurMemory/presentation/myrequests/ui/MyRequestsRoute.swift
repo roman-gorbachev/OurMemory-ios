@@ -12,12 +12,9 @@ struct MyRequestsRoute: View {
         return content
             .navigationTitle("my_requests")
             .task { await viewModel.loadNames() }
-            .onAppear { viewModel.markAllSeen() }
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active {
-                    viewModel.markAllSeen()
-                }
-            }
+            .onAppear { viewModel.setActive(scenePhase == .active) }
+            .onDisappear { viewModel.setActive(false) }
+            .onChange(of: scenePhase) { _, phase in viewModel.setActive(phase == .active) }
     }
 
     @ViewBuilder

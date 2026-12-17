@@ -53,8 +53,8 @@ final class AuthDataSourceImpl: AuthDataSource {
         }
     }
 
-    func signOut() {
-        try? auth.signOut()
+    func signOut() throws {
+        try auth.signOut()
     }
 
     var currentUid: String? {

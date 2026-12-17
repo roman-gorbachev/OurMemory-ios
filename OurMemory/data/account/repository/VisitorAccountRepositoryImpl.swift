@@ -24,17 +24,30 @@ final class VisitorAccountRepositoryImpl: VisitorAccountRepository {
     }
 
     func signInWithGoogle(idToken: String, accessToken: String) async -> GoogleSignInResult {
-        guard let account = await accountDataSource.signInWithGoogle(idToken: idToken, accessToken: accessToken) else {
+        do {
+            let account = try await accountDataSource.signInWithGoogle(idToken: idToken, accessToken: accessToken)
+            return account == nil ? .failed : .success
+        } catch is CancellationError {
+            return .confirmationRequired
+        } catch {
             return .failed
         }
-        if !account.email.isBlank {
-            try? await accountIndex.register(uid: account.uid, email: account.email)
-        }
-        try? await favoritesRemoteDataSource.addAll(uid: account.uid, veteranIds: favoritesLocalDataSource.favorites())
-        return .success
     }
 
-    func signOut() {
-        accountDataSource.signOut()
+    func confirmSwitch(_ accept: Bool) async -> Bool {
+        return await accountDataSource.confirmSwitch(accept) != nil
+    }
+
+    func importOptions() -> Set<String> {
+        return favoritesLocalDataSource.archived().union(favoritesLocalDataSource.favorites())
+    }
+
+    func importFavorites(_ ids: Set<String>, uid: String) async throws {
+        guard uid == accountDataSource.currentAccount()?.uid else { throw CancellationError() }
+        try await favoritesRemoteDataSource.addAll(uid: uid, veteranIds: ids.intersection(importOptions()))
+    }
+
+    func signOut() throws {
+        try accountDataSource.signOut()
     }
 }

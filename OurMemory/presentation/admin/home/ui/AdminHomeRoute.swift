@@ -14,11 +14,11 @@ struct AdminHomeRoute: View {
     var body: some View {
         return AdminHomeScreen(data: viewModel.adminHomeUiData, onOpen: onOpen)
             .navigationTitle("administration")
+            .alert("exit_failed", isPresented: $viewModel.exitFailed) {}
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .destructive) {
-                        viewModel.signOut()
-                        onSignedOut()
+                        if viewModel.signOut() { onSignedOut() }
                     } label: {
                         Label("sign_out", systemImage: "rectangle.portrait.and.arrow.right")
                     }

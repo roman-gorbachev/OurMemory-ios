@@ -5,6 +5,7 @@ import Foundation
 final class GoogleAccountDataSourceImpl: GoogleAccountDataSource {
     private static let googleProviderId = "google.com"
 
+    private var pending: (String, AuthCredential)?
     private let auth: Auth
     private let accountVersion = CurrentValueSubject<Int, Never>(0)
 
@@ -24,7 +25,9 @@ final class GoogleAccountDataSourceImpl: GoogleAccountDataSource {
         return auth.currentUser.flatMap { return visitorAccount(from: $0) }
     }
 
-    func signInWithGoogle(idToken: String, accessToken: String) async -> VisitorAccount? {
+    func signInWithGoogle(idToken: String, accessToken: String) async throws -> VisitorAccount? {
+        pending = nil
+        let previous = auth.currentUser
         let credential = GoogleAuthProvider.credential(withIDToken: idToken, accessToken: accessToken)
         let user: User?
         do {
@@ -35,7 +38,9 @@ final class GoogleAccountDataSourceImpl: GoogleAccountDataSource {
             }
         } catch let error as NSError where error.code == AuthErrorCode.credentialAlreadyInUse.rawValue {
             let updated = error.userInfo[AuthErrorUserInfoUpdatedCredentialKey] as? AuthCredential ?? credential
-            user = try? await auth.signIn(with: updated).user
+            guard let previous, previous.isAnonymous, previous.uid == auth.currentUser?.uid else { return nil }
+            pending = (previous.uid, updated)
+            throw CancellationError()
         } catch {
             user = nil
         }
@@ -44,8 +49,19 @@ final class GoogleAccountDataSourceImpl: GoogleAccountDataSource {
         return user.flatMap { return visitorAccount(from: $0) }
     }
 
-    func signOut() {
-        try? auth.signOut()
+    func confirmSwitch(_ accept: Bool) async -> VisitorAccount? {
+        let request = pending
+        pending = nil
+        guard accept, let (uid, credential) = request, auth.currentUser?.uid == uid,
+              auth.currentUser?.isAnonymous == true,
+              let user = try? await auth.signIn(with: credential).user else { return nil }
+        accountVersion.send(accountVersion.value + 1)
+        return visitorAccount(from: user)
+    }
+
+    func signOut() throws {
+        pending = nil
+        try auth.signOut()
         accountVersion.send(accountVersion.value + 1)
     }
 

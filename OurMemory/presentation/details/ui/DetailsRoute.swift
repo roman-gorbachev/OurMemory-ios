@@ -24,6 +24,7 @@ struct DetailsRoute: View {
     var body: some View {
         return content
             .background(Palette.groupedBackground.ignoresSafeArea())
+            .alert("sync_failed", isPresented: $viewModel.syncFailed) {}
             .task { await viewModel.load() }
             .task(id: isLoaded) {
                 guard isLoaded, viewModel.shouldAskNotifications else {

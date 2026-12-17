@@ -2,7 +2,19 @@ import Combine
 import Foundation
 
 final class FavoritesLocalDataSourceImpl: FavoritesLocalDataSource {
-    private static let favoritesKey = "favorite_veterans"
+    private static let favoritesKey = "favorite_veterans_guest"
+
+    func archived() -> Set<String> {
+        return preferences.read { return Set($0.stringArray(forKey: "favorite_veterans") ?? []) }
+    }
+
+    func cached(uid: String) -> Set<String> {
+        return preferences.read { return Set($0.stringArray(forKey: "favorite_veterans_uid_" + uid) ?? []) }
+    }
+
+    func cache(_ values: Set<String>, uid: String) {
+        preferences.edit { $0.set(values.sorted(), forKey: "favorite_veterans_uid_" + uid) }
+    }
 
     private let preferences: PreferencesStore
 

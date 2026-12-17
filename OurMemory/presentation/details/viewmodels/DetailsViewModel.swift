@@ -55,7 +55,14 @@ final class DetailsViewModel {
         }
     }
 
+    var syncFailed = false
+    @ObservationIgnored private var loading = false
+    @ObservationIgnored private var veteranSubscriptions = Set<AnyCancellable>()
+
     func load() async {
+        guard !loading else { return }
+        loading = true
+        defer { loading = false }
         guard case .loading = detailsUiState else {
             return
         }
@@ -123,7 +130,7 @@ final class DetailsViewModel {
         case .notificationsAsked:
             settingsRepository.markNotificationsAsked()
         case .toggleFavorite:
-            if let canonicalId { Task { try? await favoritesRepository.toggle(veteranId: canonicalId) } }
+            if let canonicalId { Task { do { try await favoritesRepository.toggle(veteranId: canonicalId) } catch { syncFailed = true } } }
         }
     }
 
@@ -140,16 +147,17 @@ final class DetailsViewModel {
     }
 
     private func observeVeteranState(id: String) {
+        veteranSubscriptions.removeAll()
         candlesRepository.candleStatePublisher(veteranId: id)
             .replaceError(with: CandleState())
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.candleState.receive($0) }
-            .store(in: &cancellables)
+            .store(in: &veteranSubscriptions)
         favoritesRepository.favoritesPublisher()
             .map { return $0.contains(id) }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.isFavorite = $0 }
-            .store(in: &cancellables)
+            .store(in: &veteranSubscriptions)
     }
 
     private func onAudioAction(_ action: AudioAction) {

@@ -38,6 +38,9 @@ final class SubmissionAnalysisRepositoryImpl: SubmissionAnalysisRepository {
     }
 
     func analyze(_ input: SubmissionAnalysisInput) async throws -> SubmissionAnalysis {
+        #if EMULATOR
+        throw URLError(.notConnectedToInternet)
+        #endif
         let photos = await photoDownloader.scaledJpegs(from: Array(input.photoUrls.prefix(Self.maxPhotos)))
         let request = AiRequest(
             systemInstruction: Self.systemInstruction,
