@@ -46,7 +46,24 @@ def patch(data, account=None, denied=False):
 def verify():
     admin = signup("admin@example.test")
     guest = signup("visitor@example.test")
+    second = signup("editor@example.test")
+    signup("second@example.test")
     uid = admin["localId"]
+    visitor = guest["localId"]
+    seed = {
+        "Admins/" + second["localId"]: True,
+        "VeteranIdAliases": {f"legacy{i}": str(i) for i in range(1, 101)},
+        "Veterans": {f"veteran{i}": {"id": str(i), "name": f"Test {i}"} for i in range(1, 100)},
+        "Burials": {f"b{i}": {"id": f"b{i}", "latitude": 53.9, "longitude": 27.5} for i in range(1, 50)},
+        "Tours": {f"t{i}": {"id": f"t{i}", "title": f"Tour {i}", "stops": [{"burialId": "b"}]} for i in range(1, 10)},
+        "Submissions": {f"s{i}": {"id": f"s{i}", "status": "pending", "authorUid": visitor,
+            "veteranId": "123", "contact": "", "text": "Test", "createdAt": i} for i in range(1, 100)},
+        "Feedback": {f"f{i}": {"id": f"f{i}", "type": "other", "authorUid": visitor,
+            "text": "Test", "status": "new", "createdAt": i} for i in range(1, 101)},
+        "Accounts": {f"synthetic{i}": {"uid": f"synthetic{i}", "email": f"demo{i}@example.test"} for i in range(200)},
+    }
+    seed["Burials"]["b1"]["custom"] = {"original": True}
+    patch(seed)
     patch({f"Admins/{uid}": True, f"SuperAdmins/{uid}": True,
            "VeteranIdSequence": 123,
            "Veterans/veteran123": {"id": "123", "name": "Test", "burialId": "b"},
@@ -89,7 +106,15 @@ def launch():
         (tmp / "firebase.json").write_text(json.dumps(config))
         import shlex
         command = shlex.join([sys.executable, str(Path(__file__).resolve()), "verify"])
-        if "--interactive" in sys.argv:
+        if "--sdk" in sys.argv:
+            destination = os.getenv("IOS_DESTINATION", "platform=iOS Simulator,name=iPhone Duo")
+            if not destination.startswith("platform=iOS Simulator,"):
+                sys.exit("Simulator destination required")
+            command += " && cd " + shlex.quote(str(root)) + " && " + shlex.join([
+                "xcodebuild", "-workspace", "OurMemory.xcworkspace", "-scheme", "OurMemoryEmulator",
+                "-configuration", "Emulator", "-destination", destination,
+                "-disableAutomaticPackageResolution", "-only-testing:OurMemoryIntegrationTests", "test"])
+        elif "--interactive" in sys.argv:
             command += " && echo 'Press Enter to stop' && read answer"
         subprocess.run(["firebase", "emulators:exec", "--only", "auth,database,storage", "--project", project, command],
                        cwd=tmp, check=True, env={**os.environ, "CI": "true", "FIREBASE_CLI_DISABLE_UPDATE_CHECK": "true"})

@@ -106,6 +106,21 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         BUNDLE_LOADER: $(TEST_HOST)
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/OurMemory.app/OurMemory
+  OurMemoryIntegrationTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - OurMemoryIntegrationTests
+    dependencies:
+      - target: OurMemory
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        BUNDLE_LOADER: $(TEST_HOST)
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/OurMemory.app/OurMemory
+      configs:
+        Emulator:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) DEBUG EMULATOR
 schemes:
   OurMemory:
     build:
@@ -121,6 +136,8 @@ schemes:
     build:
       targets:
         OurMemory: all
+        OurMemoryTests: [test]
+        OurMemoryIntegrationTests: [test]
     run:
       config: Emulator
     profile:
@@ -135,3 +152,4 @@ schemes:
         OURMEMORY_UNIT_TESTS: "1"
       targets:
         - OurMemoryTests
+        - OurMemoryIntegrationTests
