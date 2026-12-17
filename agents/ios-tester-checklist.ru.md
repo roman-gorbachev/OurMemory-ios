@@ -5,8 +5,8 @@
 ## Подготовка
 
 1. В корне iOS выполнить `xcodegen generate && pod install` и `python3 agents/ios-host-tests.py`.
-2. Для всех 70 тестов использовать `xcodebuild -workspace OurMemory.xcworkspace -scheme OurMemory -destination 'platform=iOS Simulator,name=iPhone Duo' test`. При отсутствии модели подставить доступный симулятор.
-3. Для автономной проверки правил выполнить `python3 agents/ios-emulator.py`. Нужны Python 3, Java, Firebase CLI и две локальные копии правил в соседней папке firebase-ourmemory. Скрипт использует временный каталог, отдельный demo-ourmemory, Auth 9099, RTDB 9000 и Storage 9199. В копии Storage администратор назначен по синтетическому email. Проверяется RTDB через REST. Загрузка медиа проверяется отдельно через приложение.
+2. Для 79 unit-тестов использовать `xcodebuild -workspace OurMemory.xcworkspace -scheme OurMemory -destination 'platform=iOS Simulator,name=iPhone Duo' test`. При отсутствии модели подставить доступный симулятор.
+3. Для автономной проверки правил выполнить `python3 agents/ios-emulator.py`. Нужны Python 3, Java, Firebase CLI и две локальные копии правил в соседней папке firebase-ourmemory. Скрипт использует временный каталог, отдельный demo-ourmemory, Auth 9099, RTDB 9000 и Storage 9199. В копии Storage администратор назначен по синтетическому email. Проверяется RTDB через REST. Для пяти интеграционных тестов приложения выполнить `python3 agents/ios-emulator.py --sdk`. Модель задаётся через IOS_DESTINATION. [Команды и статус](ios-audit-regression-results.ru.md).
 4. Для ручной проверки выполнить `python3 agents/ios-emulator.py --interactive` и запустить схему OurMemoryEmulator на симуляторе. Вход администратора admin@example.test, пароль local-only-123. После проверки остановить стенд клавишей Enter. Не подключать тестовые сценарии к рабочему проекту.
 
 ## Сценарии и ожидаемые результаты

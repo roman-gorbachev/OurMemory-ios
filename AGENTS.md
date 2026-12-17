@@ -56,6 +56,8 @@ xcodebuild -workspace OurMemory.xcworkspace -scheme OurMemory \
   -destination 'platform=iOS Simulator,name=iPhone Duo' test
 ```
 
+Run Firebase SDK contracts with `python3 agents/ios-emulator.py --sdk` on the isolated OurMemoryEmulator scheme.
+
 Unit tests live in `OurMemoryTests/` (fakes in `OurMemoryTests/fakes/`); run one class with `-only-testing:OurMemoryTests/<ClassName>`.
 
 Strings shared with Android are synced with `python3 tools/strings/sync_android_strings.py OurMemory/Resources/Localizable.xcstrings`: Android `values/` and `values-be/` win for shared keys, iOS-only keys stay untouched. Add a string used by both apps to Android first, then sync; add an iOS-only string straight to the catalog.
@@ -81,7 +83,7 @@ Three layers under `OurMemory/`, with a strict dependency direction `presentatio
 
 Roles: a user is an admin when `OurMemory/Admins/{uid}` exists and a super admin when `OurMemory/SuperAdmins/{uid}` exists (set only in the console). Every non-anonymous sign-in registers `Accounts/{emailKey}` (`AccountKeys.forEmail`), so super admins can add administrators by e-mail in Admin → «Администраторы» (`presentation/admin/admins`). Media uploads still need the uid in `isOurMemoryAdmin()` of the Storage rules (shared with Green Passport, deployed only from `~/Personal/greenpassport-android/storage.rules`, copy in `~/Personal/OurMemory-80/firebase/storage.rules`); editors explain this when an upload is denied.
 
-Read-once caches (`Veterans`, `Burials`, `Tours`) live in actors with `invalidate()`; the content editor invalidates after every admin write. Offline persistence is enabled on `Database`. Local state is `UserDefaults` with the Android DataStore key names.
+Catalogs (`Veterans`, `Burials`, `Tours`) use MainActor-isolated `CachedLoader` with a 60-second lifetime and cancellation on invalidation. The content editor invalidates after every admin write. Offline persistence is enabled on `Database`. Local state is `UserDefaults` with the Android DataStore key names.
 
 ### Presentation pattern
 
@@ -103,4 +105,4 @@ Destinations are `Hashable` enums (`VeteranDestination`, `MapDestination`, `More
 - Theming: never hardcode colors, fonts, spacing or shadows. Use the tokens in `theme/` — `Palette` (iOS semantic colors plus the brand accent `Primary` from the asset catalog), `Typography` applied with `.appStyle(...)` (the system SF font through Dynamic Type text styles; no custom fonts), `Spacing`, `CornerRadius`, `Shadow`. The user picks system/light/dark and text size in More; the root applies them with `preferredColorScheme` and `dynamicTypeSize`.
 - Icons: prefer SF Symbols. The only imagesets are photos, reward medals, news logos and the app icon; map markers, cluster counts and the user dot are drawn in `MapImages`.
 - Naming: this is a port of an Android app, so avoid carrying Compose/Material vocabulary back in. No `Scaffold`, `Dimens`, `Block`, `Pill`, `Chip`, `Widget` in type names; no `containerColor`/`contentColor`/`elevation` parameters (use `background`/`foreground`/`shadowRadius`); no `XxxDefaults` constant holders (use `private static let`, or a file-private `enum XMetrics`); no SCREAMING_SNAKE constants; no `get`-prefixed accessors. Design-system types carry no prefix — only `AppButton`/`AppButtonStyle` do.
-- Files under `OurMemory/` and `OurMemoryTests/` are picked up by `xcodegen generate`; rerun it (and `pod install`) after adding files.
+- Files under `OurMemory/`, `OurMemoryTests/` and `OurMemoryIntegrationTests/` are picked up by `xcodegen generate`; rerun it (and `pod install`) after adding files.
