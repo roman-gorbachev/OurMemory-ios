@@ -1,6 +1,7 @@
 """Local synthetic Firebase contracts. Run from the iOS repository with python3 agents/ios-emulator.py."""
 import json
 import os
+import plistlib
 import re
 import subprocess
 import sys
@@ -24,9 +25,9 @@ def call(url, method, data, token=None):
         return json.load(response)
 
 
-def signup(email):
+def signup(email, password="local-only-123"):
     return call("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-ourmemory",
-                "POST", {"email": email, "password": "local-only-123", "returnSecureToken": True})
+                "POST", {"email": email, "password": password, "returnSecureToken": True})
 
 
 def patch(data, account=None, denied=False):
@@ -44,7 +45,7 @@ def patch(data, account=None, denied=False):
 
 
 def verify():
-    admin = signup("admin@example.test")
+    admin = signup("admin@example.test", "6598321476" if os.getenv("OURMEMORY_UI_FIXTURE") == "1" else "local-only-123")
     guest = signup("visitor@example.test")
     second = signup("editor@example.test")
     signup("second@example.test")
@@ -97,6 +98,21 @@ def verify():
                 print(f"REST {node} shallow={shallow} bytes={len(body)}")
 
 
+def emulator_environment():
+    env = {**os.environ, "CI": "true", "FIREBASE_CLI_DISABLE_UPDATE_CHECK": "true",
+           "OURMEMORY_UI_FIXTURE": "1" if "--ui" in sys.argv else "0"}
+    if sys.platform == "darwin":
+        java = subprocess.run(["/usr/libexec/java_home", "-X"], capture_output=True)
+        if java.returncode == 0:
+            for jdk in plistlib.loads(java.stdout):
+                major = jdk["JVMVersion"].split(".")[0]
+                if major.isdigit() and int(major) >= 21:
+                    env["JAVA_HOME"] = jdk["JVMHomePath"]
+                    env["PATH"] = str(Path(env["JAVA_HOME"]) / "bin") + os.pathsep + env["PATH"]
+                    break
+    return env
+
+
 def launch():
     with tempfile.TemporaryDirectory() as directory:
         tmp = Path(directory)
@@ -116,7 +132,13 @@ def launch():
         (tmp / "firebase.json").write_text(json.dumps(config))
         import shlex
         command = shlex.join([sys.executable, str(Path(__file__).resolve()), "verify"])
-        if "--sdk" in sys.argv:
+        if "--sdk" in sys.argv or "--ui" in sys.argv:
+            target = "OurMemoryUITests" if "--ui" in sys.argv else "OurMemoryIntegrationTests"
+            if "--ui" in sys.argv and "--case" in sys.argv:
+                case = sys.argv[sys.argv.index("--case") + 1]
+                if not re.fullmatch(r"test[A-Za-z]+", case):
+                    sys.exit("Expected a UI test method name")
+                target += "/EmulatorUITests/" + case
             destination = os.getenv("IOS_DESTINATION", "platform=iOS Simulator,name=iPhone 18 Pro")
             if not destination.startswith("platform=iOS Simulator,"):
                 sys.exit("Simulator destination required")
@@ -125,12 +147,12 @@ def launch():
             command += " && cd " + shlex.quote(str(root)) + " && " + shlex.join([
                 "xcodebuild", "-workspace", "OurMemory.xcworkspace", "-scheme", "OurMemoryEmulator",
                 "-configuration", "Emulator", "-destination", destination,
-                "-disableAutomaticPackageResolution", "-jobs", "2", "ONLY_ACTIVE_ARCH=YES", "-only-testing:OurMemoryIntegrationTests",
-                *repeat, "test"])
+                "-disableAutomaticPackageResolution", "-jobs", "2", "ONLY_ACTIVE_ARCH=YES", "-only-testing:" + target,
+                *repeat, "test-without-building" if "--reuse-build" in sys.argv else "test"])
         elif "--interactive" in sys.argv:
             command += " && echo 'Press Enter to stop' && read answer"
         subprocess.run(["firebase", "emulators:exec", "--only", "auth,database,storage", "--project", project, command],
-                       cwd=tmp, check=True, env={**os.environ, "CI": "true", "FIREBASE_CLI_DISABLE_UPDATE_CHECK": "true"})
+                       cwd=tmp, check=True, env=emulator_environment())
 
 
 if __name__ == "__main__":

@@ -127,6 +127,17 @@ targets:
       configs:
         Emulator:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) DEBUG EMULATOR
+  OurMemoryUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - OurMemoryUITests
+    dependencies:
+      - target: OurMemory
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: OurMemory
 schemes:
   OurMemory:
     build:
@@ -144,6 +155,7 @@ schemes:
         OurMemory: all
         OurMemoryTests: [test]
         OurMemoryIntegrationTests: [test]
+        OurMemoryUITests: [test]
     run:
       config: Emulator
     profile:
@@ -159,3 +171,4 @@ schemes:
       targets:
         - OurMemoryTests
         - OurMemoryIntegrationTests
+        - OurMemoryUITests
