@@ -25,6 +25,12 @@ extension Reward {
             return "zaOtvagu"
         case .peoplesArtist:
             return "narodnyArtist"
+        case .twentyYearsRedArmy:
+            return "twentyYearsRedArmy"
+        case .labourRedBanner:
+            return "labourRedBanner"
+        case .kutuzovSecond:
+            return "kutuzov2"
         default:
             return "rewardPlaceholder"
         }
@@ -36,12 +42,8 @@ extension Reward {
             return URL(string: "https://upload.wikimedia.org/wikipedia/commons/a/a0/Medal_for_Merit_in_Combat.jpg")
         case .francyskSkaryna:
             return URL(string: "https://upload.wikimedia.org/wikipedia/commons/f/f9/Franciska_Skaryny_-_medal_Bielarusi.jpg")
-        case .twentyYearsRedArmy:
-            return URL(string: "https://upload.wikimedia.org/wikipedia/commons/1/18/Medal_%C2%AB20_Years_Since_the_Creation_of_the_Worker%27s_and_Peasants%27_Red_Army%C2%BB.jpg")
         case .defenceOfCaucasus:
             return URL(string: "https://upload.wikimedia.org/wikipedia/commons/6/69/Medal_defense_of_Caucasus.jpg")
-        case .labourRedBanner:
-            return URL(string: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Order_of_Red_Banner_of_Labor.svg/250px-Order_of_Red_Banner_of_Labor.svg.png")
         case .victoryOverJapan:
             return URL(string: "https://upload.wikimedia.org/wikipedia/commons/f/f9/Victory_Against_Japan_OBVERSE.jpg")
         case .meritoriousLabour:
@@ -116,7 +118,7 @@ extension Reward {
         case .defenceOfCaucasus:
             return URL(string: "https://commons.wikimedia.org/wiki/File:Medal_defense_of_Caucasus.jpg")
         case .labourRedBanner:
-            return URL(string: "https://commons.wikimedia.org/wiki/File:Order_of_Red_Banner_of_Labor.svg")
+            return URL(string: "https://commons.wikimedia.org/wiki/File:Order_of_Red_Banner_of_Labor_thumb.png")
         case .victoryOverJapan:
             return URL(string: "https://commons.wikimedia.org/wiki/File:Victory_Against_Japan_OBVERSE.jpg")
         case .meritoriousLabour:
@@ -175,6 +177,8 @@ extension Reward {
             return URL(string: "https://commons.wikimedia.org/wiki/File:60YSAF.jpg")
         case .moscow800ThAnniversary:
             return URL(string: "https://commons.wikimedia.org/wiki/File:800th_anniversary_of_Moscow_OBVERSE.jpg")
+        case .kutuzovSecond:
+            return URL(string: "https://commons.wikimedia.org/wiki/File:Order_of_Mikhail_Kutuzov_2nd_class_2nd_type.png")
         default:
             return nil
         }
@@ -290,6 +294,8 @@ extension Reward {
             return "sixty_years_ussr_armed_forces"
         case .moscow800ThAnniversary:
             return "moscow_800th_anniversary"
+        case .kutuzovSecond:
+            return "kutuzov_second"
         }
     }
 }

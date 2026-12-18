@@ -53,4 +53,5 @@ nonisolated enum Reward: Int, CaseIterable, Hashable, Sendable {
     case fiftyYearsUssrArmedForces = 50
     case sixtyYearsUssrArmedForces = 51
     case moscow800ThAnniversary = 52
+    case kutuzovSecond = 53
 }

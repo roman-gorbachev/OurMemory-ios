@@ -4823,6 +4823,35 @@
         }
       }
     },
+    "kutuzov_second": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ордэн Кутузава II ступені"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Order of Kutuzov, 2nd class"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Орден Кутузова II степени"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二级库图佐夫勋章"
+          }
+        }
+      }
+    },
     "labour_red_banner": {
       "extractionState": "manual",
       "localizations": {
