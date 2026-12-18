@@ -1,4 +1,5 @@
 #if EMULATOR
+import Combine
 import FirebaseAuth
 import FirebaseDatabase
 import FirebaseStorage
@@ -9,12 +10,21 @@ import XCTest
 final class FirebaseContractTests: XCTestCase {
     private static let permissionDenied = 1
     private static let coordinates = [53.9123456789, 53.9234567891]
+    private static let longitude = 27.5678912345
     private static let rounds = 20
     private static let maxBytes: Int64 = 128
 
     func testConcurrentBurialEditsPreserveExtrasAndPrecision() async throws {
         let first = try await FirebaseClient("admin")
         let second = try await FirebaseClient("editor")
+        let initial = first.edit()
+        let key = "Burials/b1"
+        var place = try await initial.open(key, type: Burial.self).0
+        try initial.baseline(place)
+        place.longitude = Self.longitude
+        try await initial.save(key, place)
+        let updated = try await second.root.child(key).getData()
+        XCTAssertEqual(updated.childSnapshot(forPath: "latitude").value as? Double, place.latitude)
         for round in 0..<Self.rounds {
             try await verifyBurial(first, second, coordinate: Self.coordinates[round % Self.coordinates.count])
         }
@@ -35,6 +45,7 @@ final class FirebaseContractTests: XCTestCase {
         let saved = try await first.root.child(key).getData()
         XCTAssertEqual(saved.childSnapshot(forPath: "custom/original").value as? Bool, true)
         XCTAssertEqual(saved.childSnapshot(forPath: "latitude").value as? Double, coordinate)
+        XCTAssertEqual(saved.childSnapshot(forPath: "longitude").value as? Double, Self.longitude)
         XCTAssertEqual(saved.childSnapshot(forPath: "description").value as? String, right.description)
     }
 
@@ -169,6 +180,161 @@ final class FirebaseContractTests: XCTestCase {
         }
         let saved = try await client.root.child(key).getData()
         XCTAssertNotEqual(saved.childSnapshot(forPath: "description").value as? String, burial.description)
+    }
+
+    private static let lifetime = Duration.seconds(60)
+    private static let cachedReads = 10
+
+    func testCatalogCacheAndConcurrentVeteranEdits() async throws {
+        let admin = try await FirebaseClient("admin")
+        let editor = try await FirebaseClient("editor")
+        let source = VeteransDataSourceImpl(root: admin.root)
+        var now = ContinuousClock.now
+        var reads = 0
+        let loader = CachedLoader(now: { return now }) {
+            reads += 1
+            return try await source.allVeterans()
+        }
+        let id = "11"
+        let path = "Veterans/" + VeteranKeys.forId(id)
+        let first = admin.edit()
+        let second = editor.edit()
+        var left = try await first.open(path, type: Veteran.self, veteranId: id).0
+        var right = try await second.open(path, type: Veteran.self, veteranId: id).0
+        try first.baseline(left)
+        try second.baseline(right)
+        let original = left.name
+        _ = try await loader.value()
+        left.name = UUID().uuidString
+        right.baseInfo = UUID().uuidString
+        try await first.save(path, left, veteranId: id)
+        try await second.save(path, right, veteranId: id)
+        for _ in 0..<Self.cachedReads {
+            let item = try await loader.value().first { return $0.id == id }
+            XCTAssertEqual(item?.name, original)
+        }
+        XCTAssertEqual(reads, 1)
+        now = now.advanced(by: Self.lifetime)
+        let updated = try await loader.value().first { return $0.id == id }
+        XCTAssertEqual(updated?.name, left.name)
+        XCTAssertEqual(updated?.baseInfo, right.baseInfo)
+        XCTAssertEqual(reads, 2)
+        loader.invalidate()
+        _ = try await loader.value()
+        XCTAssertEqual(reads, 3)
+    }
+
+    func testConcurrentTourEditsKeepBothChanges() async throws {
+        let admin = try await FirebaseClient("admin")
+        let editor = try await FirebaseClient("editor")
+        let key = "Tours/t2"
+        let first = admin.edit()
+        let second = editor.edit()
+        var left = try await first.open(key, type: Tour.self).0
+        var right = try await second.open(key, type: Tour.self).0
+        try first.baseline(left)
+        try second.baseline(right)
+        left.title = UUID().uuidString
+        right.description = UUID().uuidString
+        try await first.save(key, left)
+        try await second.save(key, right)
+        let saved = try await admin.root.child(key).getData()
+        XCTAssertEqual(saved.childSnapshot(forPath: "title").value as? String, left.title)
+        XCTAssertEqual(saved.childSnapshot(forPath: "description").value as? String, right.description)
+        XCTAssertEqual(saved.childSnapshot(forPath: "stops/0/burialId").value as? String, "b")
+    }
+
+    private final class Observers: CandlesRepository, FavoritesRepository {
+        var candles = 0
+        var favorites = 0
+
+        func candleStatePublisher(veteranId: String) -> AnyPublisher<CandleState, Error> {
+            return PassthroughSubject<CandleState, Error>().handleEvents(
+                receiveSubscription: { [weak self] _ in self?.candles += 1 },
+                receiveCancel: { [weak self] in self?.candles -= 1 }
+            ).eraseToAnyPublisher()
+        }
+
+        func favoritesPublisher() -> AnyPublisher<Set<String>, Never> {
+            return PassthroughSubject<Set<String>, Never>().handleEvents(
+                receiveSubscription: { [weak self] _ in self?.favorites += 1 },
+                receiveCancel: { [weak self] in self?.favorites -= 1 }
+            ).eraseToAnyPublisher()
+        }
+
+        func syncErrors() -> AnyPublisher<Bool, Never> { return Just(false).eraseToAnyPublisher() }
+        func reconnect() {}
+        func toggle(veteranId: String) async throws {}
+        func lightCandle(veteranId: String) async throws {}
+    }
+
+    func testDetailsReleasesBothObserversOnEveryClose() async throws {
+        let client = try await FirebaseClient("visitor")
+        let observers = Observers()
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = SettingsRepositoryImpl(preferences: PreferencesStore(defaults: defaults))
+        let veterans = VeteransRepositoryImpl(
+            dataSource: VeteransDataSourceImpl(root: client.root),
+            yandexDisk: YandexDiskDataSourceImpl(session: .shared),
+            contentLanguage: { return nil }
+        )
+        let burials = BurialsRepositoryImpl(dataSource: BurialsDataSourceImpl(root: client.root), contentLanguage: { return nil })
+        let player = AudioPlayer()
+        for _ in 0..<Self.rounds {
+            weak var released: DetailsViewModel?
+            do {
+                let model = DetailsViewModel(
+                    veteranId: "1", editorial: VeteranEditorialDataSource(root: client.root),
+                    contentLanguage: { return nil }, veteransRepository: veterans, burialsRepository: burials,
+                    audioRepository: AudioRepository(player: player), candlesRepository: observers,
+                    settingsRepository: settings, favoritesRepository: observers
+                )
+                released = model
+                await model.load()
+                await model.load()
+                guard case .success = model.detailsUiState else { return XCTFail() }
+                XCTAssertEqual(observers.candles, 1)
+                XCTAssertEqual(observers.favorites, 1)
+            }
+            XCTAssertNil(released)
+            XCTAssertEqual(observers.candles, 0)
+            XCTAssertEqual(observers.favorites, 0)
+        }
+    }
+
+    private static let conflictTimeout = Duration.seconds(10)
+    private static let pollInterval = Duration.milliseconds(20)
+
+    func testClosingConflictPreservesRemoteEdit() async throws {
+        let admin = try await FirebaseClient("admin")
+        let editor = try await FirebaseClient("editor")
+        let key = "Burials/b3"
+        let first = admin.edit()
+        let second = editor.edit()
+        var left = try await first.open(key, type: Burial.self).0
+        var right = try await second.open(key, type: Burial.self).0
+        try first.baseline(left)
+        try second.baseline(right)
+        left.description = UUID().uuidString
+        right.description = UUID().uuidString
+        try await first.save(key, left)
+        let saving = Task { try await second.save(key, right) }
+        defer { saving.cancel() }
+        let deadline = ContinuousClock.now.advanced(by: Self.conflictTimeout)
+        while second.conflict == nil && ContinuousClock.now < deadline {
+            try await Task.sleep(for: Self.pollInterval)
+        }
+        XCTAssertNotNil(second.conflict)
+        second.close()
+        do {
+            try await saving.value
+            XCTFail()
+        } catch is CancellationError {}
+        XCTAssertNil(second.conflict)
+        let saved = try await admin.root.child(key).getData()
+        XCTAssertEqual(saved.childSnapshot(forPath: "description").value as? String, left.description)
     }
 
     func testCountsAndLegacyAlias() async throws {
