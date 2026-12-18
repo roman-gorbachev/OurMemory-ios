@@ -144,6 +144,10 @@ schemes:
       targets:
         OurMemory: all
         OurMemoryTests: [test]
+    run:
+      config: Debug
+    archive:
+      config: Release
     test:
       environmentVariables:
         OURMEMORY_UNIT_TESTS: "1"
