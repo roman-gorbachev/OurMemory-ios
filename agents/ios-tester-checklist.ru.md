@@ -4,12 +4,16 @@
 
 На 24fb87a подтверждены открытие вступления и каталога, обе темы и четыре языка каталога. Остальные составные сценарии ниже требуют полного ручного прохода. [Результаты автоматических проверок](ios-audit-regression-results.ru.md). В Emulator доступен список маркеров без картографического сервиса. Внешние OAuth, карта и App Check проверяются по релизному плану.
 
+18 декабря на iPhone 18 Pro автоматизированы поиск, повторные открытия карточки и карты, вход и выход администратора, закрытие трёх форм без записи. Сохранение при медленной сети и проверка утечек остаются открытыми.
+
 ## Подготовка
 
 1. В корне iOS выполнить `xcodegen generate && pod install` и `python3 agents/ios-host-tests.py`.
 2. Для 82 unit-тестов использовать `xcodebuild -workspace OurMemory.xcworkspace -scheme OurMemory -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test`. При отсутствии модели подставить доступный симулятор.
-3. Для автономной проверки правил выполнить `python3 agents/ios-emulator.py`. Нужны Python 3, Java, Firebase CLI и две локальные копии правил в соседней папке firebase-ourmemory. Скрипт использует временный каталог, отдельный demo-ourmemory, Auth 9099, RTDB 9000 и Storage 9199. В копии Storage администратор назначен по синтетическому email. Проверяется RTDB через REST. Для восьми интеграционных тестов приложения выполнить `python3 agents/ios-emulator.py --sdk`. Модель задаётся через IOS_DESTINATION. [Команды и статус](ios-audit-regression-results.ru.md).
+3. Для автономной проверки правил выполнить `python3 agents/ios-emulator.py`. Нужны Python 3, Java 21 или новее, Firebase CLI и две локальные копии правил в соседней папке firebase-ourmemory. Скрипт использует временный каталог, отдельный demo-ourmemory, Auth 9099, RTDB 9000 и Storage 9199. В копии Storage администратор назначен по синтетическому email. Проверяется RTDB через REST. Для двенадцати интеграционных тестов приложения выполнить `python3 agents/ios-emulator.py --sdk`. Модель задаётся через IOS_DESTINATION. [Команды и статус](ios-audit-regression-results.ru.md).
 4. Для ручной проверки выполнить `python3 agents/ios-emulator.py --interactive` и запустить схему OurMemoryEmulator на симуляторе. Вход администратора admin@example.test, пароль local-only-123. После проверки остановить стенд клавишей Enter. Не подключать тестовые сценарии к рабочему проекту.
+
+5. Запустить `python3 agents/ios-emulator.py --ui` для автоматических UI-проверок на изолированных данных. Для одного метода добавить `--case testSearch`, `--case testStressNavigation` либо `--case testRequestsAndAdmin`. Тесты используют собственные синтетические реквизиты, отдельные от --interactive. Для повторного прогона без изменения исходников и конфигурации доступен --reuse-build.
 
 ## Сценарии и ожидаемые результаты
 
