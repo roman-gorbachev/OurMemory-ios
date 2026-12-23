@@ -8,7 +8,7 @@ struct QuestCheckpointSheet: View {
     let onAnswer: (Int) -> Void
 
     var body: some View {
-        let name = useBelarusian ? stop.nameBe : stop.nameRu
+        let name = useBelarusian ? stop.titleBe : stop.titleRu
         let story = useBelarusian ? stop.storyBe : stop.storyRu
         let question = useBelarusian ? stop.questionBe : stop.questionRu
         let options = useBelarusian ? stop.optionsBe : stop.optionsRu

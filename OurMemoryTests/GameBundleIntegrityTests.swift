@@ -25,6 +25,27 @@ final class GameBundleIntegrityTests: XCTestCase {
         XCTAssertEqual(sha256Hex(Data(summary.utf8)), manifest.bundleHash)
     }
 
+    func testParsesBundledRouteQuestsWithNonEmptyFields() throws {
+        let bundleDir = try XCTUnwrap(
+            Bundle.main.url(forResource: GameBridgeProtocol.bundleFolderName, withExtension: nil)
+        )
+        let routes = RouteQuestsLocalDataSourceImpl(rootDirectory: bundleDir).loadRoutes()
+        XCTAssertEqual(routes.count, 2)
+        for route in routes {
+            XCTAssertFalse(route.titleRu.isEmpty)
+            XCTAssertFalse(route.titleBe.isEmpty)
+            XCTAssertEqual(route.stops.count, 5)
+            for stop in route.stops {
+                XCTAssertFalse(stop.titleRu.isEmpty)
+                XCTAssertFalse(stop.titleBe.isEmpty)
+                XCTAssertFalse(stop.storyRu.isEmpty)
+                XCTAssertFalse(stop.questionRu.isEmpty)
+                XCTAssertEqual(stop.optionsRu.count, 3)
+                XCTAssertEqual(stop.optionsBe.count, 3)
+            }
+        }
+    }
+
     private func sha256Hex(_ data: Data) -> String {
         let digest = SHA256.hash(data: data)
         return digest.map { return String(format: "%02x", $0) }.joined()

@@ -4,9 +4,8 @@ nonisolated struct QuestStop: Codable, Hashable, Identifiable, Sendable {
     let id: String
     let veteranId: String
     let burialId: String
-    let nameRu: String
-    let nameBe: String
-    let years: String
+    let titleRu: String
+    let titleBe: String
     let latitude: Double
     let longitude: Double
     let storyRu: String

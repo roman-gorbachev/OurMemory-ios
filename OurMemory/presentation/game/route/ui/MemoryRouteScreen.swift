@@ -73,7 +73,7 @@ struct MemoryRouteScreen: View {
 
     private func stopCard(stop: QuestStop, totalStops: Int) -> some View {
         let earned = stopScores[stop.id] ?? 0
-        let stopName = useBelarusian ? stop.nameBe : stop.nameRu
+        let stopName = useBelarusian ? stop.titleBe : stop.titleRu
         return VStack(alignment: .leading, spacing: Spacing.s) {
             HStack {
                 Text(verbatim: L10n.format("game_route_stop_counter", selectedStopIndex + 1, totalStops))
@@ -88,11 +88,6 @@ struct MemoryRouteScreen: View {
             }
             Text(verbatim: stopName)
                 .appStyle(.title3, weight: .bold)
-            if !stop.years.isEmpty {
-                Text(verbatim: stop.years)
-                    .appStyle(.subheadline)
-                    .foregroundStyle(Palette.onSurfaceVariant)
-            }
             if qrMismatch {
                 Text("game_route_qr_mismatch")
                     .appStyle(.caption)
