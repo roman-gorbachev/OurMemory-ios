@@ -27,6 +27,26 @@ enum GoogleSignInLauncher {
         }
     }
 
+    static func signInForAccountDeletion() async -> MoreUserAction {
+        guard let clientId = FirebaseApp.app()?.options.clientID,
+              isUrlSchemeRegistered(forClientId: clientId),
+              let presenter = topViewController() else {
+            return .deleteAccountFailed(.failed)
+        }
+        GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientId)
+        do {
+            let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: presenter)
+            guard let idToken = result.user.idToken?.tokenString else {
+                return .deleteAccountFailed(.failed)
+            }
+            return .deleteAccountTokensReceived(idToken: idToken, accessToken: result.user.accessToken.tokenString)
+        } catch let error as NSError where error.code == GIDSignInError.canceled.rawValue {
+            return .deleteAccountFailed(.idle)
+        } catch {
+            return .deleteAccountFailed(.failed)
+        }
+    }
+
     private static func isUrlSchemeRegistered(forClientId clientId: String) -> Bool {
         let scheme = clientId.split(separator: clientIdSeparator).reversed().joined(separator: String(clientIdSeparator))
         let urlTypes = Bundle.main.object(forInfoDictionaryKey: urlTypesKey) as? [[String: Any]] ?? []

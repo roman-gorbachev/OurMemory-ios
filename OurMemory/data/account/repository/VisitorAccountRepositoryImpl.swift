@@ -5,15 +5,24 @@ final class VisitorAccountRepositoryImpl: VisitorAccountRepository {
     private let accountDataSource: GoogleAccountDataSource
     private let favoritesLocalDataSource: FavoritesLocalDataSource
     private let favoritesRemoteDataSource: FavoritesRemoteDataSource
+    private let accountIndexDataSource: AccountIndexDataSource?
+    private let cleanupDataSource: AccountDataCleanupDataSource?
+    private let gameProgressLocalDataSource: GameProgressLocalDataSource?
 
     init(
         accountDataSource: GoogleAccountDataSource,
         favoritesLocalDataSource: FavoritesLocalDataSource,
-        favoritesRemoteDataSource: FavoritesRemoteDataSource
+        favoritesRemoteDataSource: FavoritesRemoteDataSource,
+        accountIndexDataSource: AccountIndexDataSource? = nil,
+        cleanupDataSource: AccountDataCleanupDataSource? = nil,
+        gameProgressLocalDataSource: GameProgressLocalDataSource? = nil
     ) {
         self.accountDataSource = accountDataSource
         self.favoritesLocalDataSource = favoritesLocalDataSource
         self.favoritesRemoteDataSource = favoritesRemoteDataSource
+        self.accountIndexDataSource = accountIndexDataSource
+        self.cleanupDataSource = cleanupDataSource
+        self.gameProgressLocalDataSource = gameProgressLocalDataSource
     }
 
     func accountPublisher() -> AnyPublisher<VisitorAccount?, Never> {
@@ -26,6 +35,25 @@ final class VisitorAccountRepositoryImpl: VisitorAccountRepository {
             return account == nil ? .failed : .success
         } catch is CancellationError {
             return .confirmationRequired
+        } catch {
+            return .failed
+        }
+    }
+
+    func deleteAccount(idToken: String, accessToken: String) async -> AccountDeletionResult {
+        guard let verifiedAccount = await accountDataSource.reauthenticateWithGoogle(
+            idToken: idToken,
+            accessToken: accessToken
+        ) else {
+            return .failed
+        }
+        do {
+            accountIndexDataSource?.resetRegistration()
+            try await cleanupDataSource?.deleteUserData(uid: verifiedAccount.uid, email: verifiedAccount.email)
+            try await accountDataSource.deleteCurrentUser()
+            favoritesLocalDataSource.clearForAccount(uid: verifiedAccount.uid)
+            gameProgressLocalDataSource?.clear()
+            return .success
         } catch {
             return .failed
         }

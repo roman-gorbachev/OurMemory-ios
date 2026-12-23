@@ -77,6 +77,26 @@ final class GoogleAccountDataSourceImpl: GoogleAccountDataSource {
         return visitorAccount(from: user)
     }
 
+    func reauthenticateWithGoogle(idToken: String, accessToken: String) async -> VisitorAccount? {
+        guard let current = auth.currentUser, !current.isAnonymous else {
+            return nil
+        }
+        let credential = GoogleAuthProvider.credential(withIDToken: idToken, accessToken: accessToken)
+        do {
+            _ = try await current.reauthenticate(with: credential)
+            _ = try await current.getIDTokenResult(forcingRefresh: true)
+            return visitorAccount(from: current)
+        } catch {
+            return nil
+        }
+    }
+
+    func deleteCurrentUser() async throws {
+        pending = nil
+        try await auth.currentUser?.delete()
+        accountVersion.send(accountVersion.value + 1)
+    }
+
     func signOut() throws {
         pending = nil
         try auth.signOut()

@@ -27,6 +27,14 @@ final class AuditSessionTests: XCTestCase {
             return account.value
         }
 
+        func reauthenticateWithGoogle(idToken: String, accessToken: String) async -> VisitorAccount? {
+            return account.value
+        }
+
+        func deleteCurrentUser() async throws {
+            account.send(nil)
+        }
+
         func confirmSwitch(_ accept: Bool) async -> VisitorAccount? {
             guard conflict else { return nil }
             conflict = false

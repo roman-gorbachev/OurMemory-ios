@@ -83,4 +83,27 @@ extension AppDIContainer {
             contentCheckRepository: contentCheckRepository
         )
     }
+
+    func buildGameWebViewModel() -> GameWebViewModel {
+        return GameWebViewModel(
+            progressRepository: gameProgressRepository,
+            veteransRepository: veteransRepository
+        )
+    }
+
+    func buildMemoryRouteViewModel() -> MemoryRouteViewModel {
+        return MemoryRouteViewModel(
+            routeQuestsRepository: routeQuestsRepository,
+            progressRepository: gameProgressRepository
+        )
+    }
+
+    func buildGameLeaderboardViewModel() -> GameLeaderboardViewModel {
+        return GameLeaderboardViewModel(
+            leaderboardRepository: gameLeaderboardRepository,
+            progressRepository: gameProgressRepository,
+            accountRepository: visitorAccountRepository,
+            contentCheckRepository: contentCheckRepository
+        )
+    }
 }

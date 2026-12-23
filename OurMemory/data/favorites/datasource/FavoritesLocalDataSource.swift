@@ -9,8 +9,10 @@ protocol FavoritesLocalDataSource: AnyObject {
     func favorites() -> Set<String>
     func remap(_ aliases: [String: String])
     func set(veteranId: String, isFavorite: Bool)
+    func clearForAccount(uid: String)
 }
 
 extension FavoritesLocalDataSource {
     func remap(_ aliases: [String: String]) {}
+    func clearForAccount(uid: String) {}
 }

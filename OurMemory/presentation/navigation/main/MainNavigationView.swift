@@ -66,6 +66,7 @@ struct MainNavigationView: View {
                 onWriteToUs: { router.push(VeteranDestination.feedback(veteranId: "")) },
                 onMyRequests: { router.push(MoreDestination.myRequests) },
                 onFavorites: { router.push(MoreDestination.favorites) },
+                onGame: { router.push(GameDestination.hub) },
                 onVeteranOpen: router.openVeteran,
                 onAdmin: {
                     if isAdmin {

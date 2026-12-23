@@ -13,4 +13,7 @@ nonisolated enum DatabaseNodes {
     static let feedback = "Feedback"
     static let users = "Users"
     static let favorites = "favorites"
+    static let gameProgress = "gameProgress"
+    static let gameLeaderboard = "GameLeaderboard"
+    static let leaderboardBans = "LeaderboardBans"
 }

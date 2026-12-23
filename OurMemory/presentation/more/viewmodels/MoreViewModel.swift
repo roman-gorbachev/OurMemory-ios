@@ -10,6 +10,7 @@ final class MoreViewModel {
     @ObservationIgnored private let reminderScheduler: ReminderScheduler
     @ObservationIgnored private let visitorAccountRepository: VisitorAccountRepository
     @ObservationIgnored private let signInStatus = CurrentValueSubject<SignInStatus, Never>(.idle)
+    @ObservationIgnored private let deletionStatus = CurrentValueSubject<AccountDeletionStatus, Never>(.idle)
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
 
     init(
@@ -88,15 +89,32 @@ final class MoreViewModel {
             signInStatus.send(status)
         case .signOut:
             signInStatus.send(.idle)
+            deletionStatus.send(.idle)
             do { try visitorAccountRepository.signOut() } catch { exitFailed = true }
+        case .deleteAccountStarted:
+            deletionStatus.send(.inProgress)
+        case .deleteAccountTokensReceived(let idToken, let accessToken):
+            Task {
+                let result = await visitorAccountRepository.deleteAccount(idToken: idToken, accessToken: accessToken)
+                deletionStatus.send(result == .success ? .idle : .failed)
+            }
+        case .deleteAccountFailed(let status):
+            deletionStatus.send(status)
         }
     }
 
     private func observeMoreUiState(myRequestsRepository: MyRequestsRepository) {
-        settingsRepository.settingsPublisher()
+        let base = settingsRepository.settingsPublisher()
             .combineLatest(myRequestsRepository.unseenCountPublisher(), visitorAccountRepository.accountPublisher(), signInStatus)
-            .map { settings, unseenCount, account, status in
-                return MoreUiData(settings: settings, unseenRequestsCount: unseenCount, account: account, signInStatus: status)
+        base.combineLatest(deletionStatus)
+            .map { tuple, deleteState in
+                return MoreUiData(
+                    settings: tuple.0,
+                    unseenRequestsCount: tuple.1,
+                    account: tuple.2,
+                    signInStatus: tuple.3,
+                    deletionStatus: deleteState
+                )
             }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.moreUiData = $0 }

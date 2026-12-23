@@ -4,9 +4,11 @@ struct MoreScreen: View {
     let data: MoreUiData
     let onAction: (MoreUserAction) -> Void
     let onGoogleSignIn: () -> Void
+    let onDeleteAccount: () -> Void
     let onWriteToUs: () -> Void
     let onMyRequests: () -> Void
     let onFavorites: () -> Void
+    let onGame: () -> Void
     let onScanQr: () -> Void
     let onAdmin: () -> Void
 
@@ -17,9 +19,14 @@ struct MoreScreen: View {
                     .listRowInsets(EdgeInsets())
             }
             Section {
-                AccountRow(account: data.account, signInStatus: data.signInStatus, onSignIn: onGoogleSignIn) {
-                    onAction(.signOut)
-                }
+                AccountRow(
+                    account: data.account,
+                    signInStatus: data.signInStatus,
+                    deletionStatus: data.deletionStatus,
+                    onSignIn: onGoogleSignIn,
+                    onSignOut: { onAction(.signOut) },
+                    onDeleteAccount: onDeleteAccount
+                )
             } footer: {
                 Text(data.account == nil ? "sign_in_to_keep_favorites_msg" : "favorites_and_requests_are_saved_msg")
             }
@@ -30,6 +37,7 @@ struct MoreScreen: View {
                     }
                 }
                 DisclosureRow(title: "favorites", systemImage: "heart.fill", color: .pink, action: onFavorites)
+                DisclosureRow(title: "memory_trail", systemImage: "star.fill", color: Palette.primary, action: onGame)
                 DisclosureRow(title: "scan_qr_code_or_name", systemImage: "text.viewfinder", color: .gray, action: onScanQr)
                 DisclosureRow(title: "write_to_us", systemImage: "square.and.pencil", color: .green, action: onWriteToUs)
             }
@@ -91,9 +99,11 @@ struct MoreScreen: View {
             data: MoreUiData(),
             onAction: { _ in },
             onGoogleSignIn: {},
+            onDeleteAccount: {},
             onWriteToUs: {},
             onMyRequests: {},
             onFavorites: {},
+            onGame: {},
             onScanQr: {},
             onAdmin: {}
         )

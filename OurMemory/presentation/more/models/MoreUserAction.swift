@@ -10,4 +10,7 @@ enum MoreUserAction {
     case googleTokensReceived(idToken: String, accessToken: String)
     case googleSignInFailed(SignInStatus)
     case signOut
+    case deleteAccountStarted
+    case deleteAccountTokensReceived(idToken: String, accessToken: String)
+    case deleteAccountFailed(AccountDeletionStatus)
 }

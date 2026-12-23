@@ -9,6 +9,7 @@ struct AppNavigationDestinations: ViewModifier {
             .modifier(VeteranNavigationDestinations(container: container, router: router))
             .modifier(MapNavigationDestinations(container: container, router: router))
             .modifier(MoreNavigationDestinations(container: container, router: router))
+            .modifier(GameNavigationDestinations(container: container, router: router))
             .modifier(AdminNavigationDestinations(container: container, router: router))
     }
 }

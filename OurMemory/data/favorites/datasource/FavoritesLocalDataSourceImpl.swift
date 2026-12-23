@@ -50,4 +50,11 @@ final class FavoritesLocalDataSourceImpl: FavoritesLocalDataSource {
             defaults.set(favorites.sorted(), forKey: Self.favoritesKey)
         }
     }
+
+    func clearForAccount(uid: String) {
+        preferences.edit { defaults in
+            defaults.removeObject(forKey: "favorite_veterans_uid_" + uid)
+            defaults.removeObject(forKey: Self.favoritesKey)
+        }
+    }
 }

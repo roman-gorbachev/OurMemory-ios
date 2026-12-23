@@ -29,12 +29,22 @@ final class AppDIContainer {
 
     @ObservationIgnored private lazy var favoritesLocalDataSource: FavoritesLocalDataSource =
         FavoritesLocalDataSourceImpl(preferences: preferences)
+    @ObservationIgnored private lazy var gameProgressLocalDataSource: GameProgressLocalDataSource =
+        GameProgressLocalDataSourceImpl(preferences: preferences)
+    @ObservationIgnored private lazy var gameProgressRemoteDataSource: GameProgressRemoteDataSource =
+        GameProgressRemoteDataSourceImpl(root: root)
+    @ObservationIgnored private lazy var routeQuestsLocalDataSource: RouteQuestsLocalDataSource =
+        RouteQuestsLocalDataSourceImpl()
+    @ObservationIgnored private lazy var gameLeaderboardRemoteDataSource: GameLeaderboardRemoteDataSource =
+        GameLeaderboardRemoteDataSourceImpl(root: root)
     @ObservationIgnored private lazy var favoritesRemoteDataSource: FavoritesRemoteDataSource =
         FavoritesRemoteDataSourceImpl(root: root, editorial: editorialDataSource)
     @ObservationIgnored private lazy var googleAccountDataSource: GoogleAccountDataSource =
         GoogleAccountDataSourceImpl(auth: auth, root: root)
     @ObservationIgnored private lazy var accountIndexDataSource: AccountIndexDataSource =
         AccountIndexDataSourceImpl(root: root)
+    @ObservationIgnored private lazy var accountDataCleanupDataSource: AccountDataCleanupDataSource =
+        AccountDataCleanupDataSourceImpl(root: root)
 
     @ObservationIgnored lazy var veteransRepository: VeteransRepository = VeteransRepositoryImpl(
         dataSource: VeteransDataSourceImpl(root: root),
@@ -47,6 +57,17 @@ final class AppDIContainer {
         ToursRepositoryImpl(dataSource: ToursDataSourceImpl(root: root), contentLanguage: contentLanguage)
     @ObservationIgnored lazy var tourProgressRepository: TourProgressRepository =
         TourProgressRepositoryImpl(preferences: preferences)
+    @ObservationIgnored lazy var gameProgressRepository: GameProgressRepository = GameProgressRepositoryImpl(
+        localDataSource: gameProgressLocalDataSource,
+        remoteDataSource: gameProgressRemoteDataSource,
+        accountDataSource: googleAccountDataSource
+    )
+    @ObservationIgnored lazy var routeQuestsRepository: RouteQuestsRepository =
+        RouteQuestsRepositoryImpl(localDataSource: routeQuestsLocalDataSource)
+    @ObservationIgnored lazy var gameLeaderboardRepository: GameLeaderboardRepository = GameLeaderboardRepositoryImpl(
+        remoteDataSource: gameLeaderboardRemoteDataSource,
+        feedbackRepository: feedbackRepository
+    )
     @ObservationIgnored lazy var candlesRepository: CandlesRepository = CandlesRepositoryImpl(
         remoteDataSource: CandlesRemoteDataSourceImpl(root: root),
         localDataSource: CandlesLocalDataSourceImpl(preferences: preferences),
@@ -63,7 +84,10 @@ final class AppDIContainer {
     @ObservationIgnored lazy var visitorAccountRepository: VisitorAccountRepository = VisitorAccountRepositoryImpl(
         accountDataSource: googleAccountDataSource,
         favoritesLocalDataSource: favoritesLocalDataSource,
-        favoritesRemoteDataSource: favoritesRemoteDataSource
+        favoritesRemoteDataSource: favoritesRemoteDataSource,
+        accountIndexDataSource: accountIndexDataSource,
+        cleanupDataSource: accountDataCleanupDataSource,
+        gameProgressLocalDataSource: gameProgressLocalDataSource
     )
     @ObservationIgnored lazy var authRepository: AuthRepository = AuthRepositoryImpl(
         dataSource: AuthDataSourceImpl(auth: auth, root: root),

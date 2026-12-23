@@ -44,6 +44,10 @@ targets:
         excludes:
           - App/Info.plist
           - "**/.DS_Store"
+          - Resources/GameWeb
+      - path: OurMemory/Resources/GameWeb
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.gorman.ourmemory

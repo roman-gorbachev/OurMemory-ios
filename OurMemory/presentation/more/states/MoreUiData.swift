@@ -5,4 +5,5 @@ struct MoreUiData: Hashable {
     var unseenRequestsCount = 0
     var account: VisitorAccount?
     var signInStatus = SignInStatus.idle
+    var deletionStatus = AccountDeletionStatus.idle
 }
